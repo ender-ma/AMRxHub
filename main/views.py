@@ -8,9 +8,17 @@ from django.shortcuts import redirect
 from django.http import FileResponse, Http404, JsonResponse
 import os
 
+# The advert carousel markup in main/home.html is commented out. Set this to
+# True when you uncomment it, so the home page queries adverts again.
+ADVERT_CAROUSEL_ENABLED = False
+
+
 def home_view(request):
     now = timezone.now()
-    adverts = Advertisement.objects.filter(start_date__lte=now, end_date__gte=now)
+    adverts = (
+        Advertisement.objects.filter(start_date__lte=now, end_date__gte=now)
+        if ADVERT_CAROUSEL_ENABLED else Advertisement.objects.none()
+    )
     announcements = Announcement.objects.filter(is_deleted=False).order_by('-date')[:5]
     return render(request, 'main/home.html', {
         'adverts': adverts,

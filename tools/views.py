@@ -6,7 +6,7 @@ from .models import ToolCategory, Tool
 from .tracking import record_tool_click
 from django.urls import reverse
 from rapidfuzz import process
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.contrib.contenttypes.models import ContentType
 from history.models import History, record_view
 from history.signals import object_viewed_signal
@@ -19,7 +19,7 @@ from history.signals import object_viewed_signal
 from authentication.utils import email_verified_required
 import json
 from django.conf import settings
-from django.core.mail import send_mail
+from main.mail import send_email_later
 from django.views.decorators.http import require_POST
 from django.core.cache import caches
 
@@ -74,9 +74,13 @@ def tool_redirect(request, tool_id):
     return redirect('tools:tool_access', tool_id=tool_id, permanent=True)
 
 def tools_home(request):
-    organism_categories = ToolCategory.objects.filter(category_type='organism', is_active=True).order_by('order', 'name')
-    general_categories = ToolCategory.objects.filter(category_type='general', is_active=True).order_by('order', 'name')
-    featured_tools = Tool.objects.filter(is_featured=True, is_active=True, approval_status='approved')[:6]
+    # One query per list: each category carries its count of public tools
+    categories = ToolCategory.objects.filter(is_active=True).annotate(
+        public_tools_count=Count('tools', filter=Q(tools__is_active=True, tools__approval_status='approved'))
+    ).order_by('order', 'name')
+    organism_categories = categories.filter(category_type='organism')
+    general_categories = categories.filter(category_type='general')
+    featured_tools = Tool.objects.filter(is_featured=True, is_active=True, approval_status='approved').select_related('category')[:6]
     return render(request, 'tools/tools.html', {
         'featured_tools': featured_tools,
         'organism_categories': organism_categories,
@@ -136,22 +140,22 @@ def flag_tool(request):
             "message": "Please wait 30 seconds before sending another flag."
         }, status=429)
 
-    send_mail(
-        subject=f"Tool flagged: {tool.name}",
-        message=(
+    # Sent in the background so the user gets a reply straight away
+    send_email_later(
+        f"Tool flagged: {tool.name}",
+        (
             f"Tool: {tool.name}\n"
             f"Tool URL: {tool.url}\n"
             f"Tool ID: {tool.id}\n"
             f"Tool Category: {tool.category.name}\n"
             f"Tool Created: {tool.created_at}\n"
             f"Tool Last Updated: {tool.updated_at}\n"
-            f"Tool Creator: {tool.added_by or 'Unknown'}\n"        
+            f"Tool Creator: {tool.added_by or 'Unknown'}\n"
             f"Flagged by: {request.user.email}\n\n"
             f"Reason:\n{reason}"
         ),
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[settings.TOOL_FLAG_EMAIL],
-        fail_silently=False,
+        [settings.TOOL_FLAG_EMAIL],
+        label="tool flag",
     )
 
     return JsonResponse({

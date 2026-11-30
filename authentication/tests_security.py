@@ -119,7 +119,7 @@ class SignupTests(TestCase):
         self.assertContains(response, 'at least 8 characters')
 
     def test_signup_succeeds_when_email_cannot_be_sent(self):
-        with mock.patch('authentication.views.send_mail_with_short_timeout', side_effect=OSError('smtp down')):
+        with mock.patch('main.mail.send_mail', side_effect=OSError('smtp down')):
             response = self.client.post(reverse('authentication:register'), self.data())
         self.assertRedirects(response, reverse('home'), fetch_redirect_response=False)
         self.assertTrue(User.objects.filter(email='new@example.com').exists())

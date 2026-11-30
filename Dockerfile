@@ -25,5 +25,5 @@ RUN mkdir -p static staticfiles media
 # Collect static files (build-time env only)
 RUN DEBUG=True SECRET_KEY=build-temp-key DATABASE_URL=postgresql://placeholder:placeholder@localhost:5432/placeholder python manage.py collectstatic --noinput
 
-# Run migrations and start the application
-CMD ["sh", "-c", "python manage.py migrate && python manage.py setup_oauth && gunicorn main.wsgi:application --bind 0.0.0.0:${PORT:-8000}"]
+# Migrations, the cache table and setup_oauth run in Railway's pre-deploy command
+CMD ["gunicorn", "main.wsgi:application", "-c", "gunicorn.conf.py"]

@@ -11,7 +11,6 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm, PasswordResetForm, SetPasswordForm
 import logging
 from django.urls import reverse
-from django.core.mail import get_connection, send_mail
 from django.template.loader import render_to_string
 from django.utils.encoding import force_bytes, force_str
 from django.conf import settings
@@ -20,6 +19,7 @@ from django.contrib.auth.tokens import default_token_generator
 from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_encode, urlsafe_base64_decode
 from django.views.decorators.http import require_POST, require_safe
 from main import ratelimit
+from main.mail import send_email_later
 from .tokens import email_verification_token
 
 # Set up logging
@@ -36,12 +36,6 @@ PASSWORD_RESET_MESSAGE = "If an account with that email exists, a reset link has
 def _user_ref(user):
     """What log lines use to identify a user: never the email address."""
     return getattr(user, "pk", None) or "unknown"
-
-
-def send_mail_with_short_timeout(*args, **kwargs):
-    timeout = min(getattr(settings, "EMAIL_TIMEOUT", 5), 5)
-    kwargs.setdefault("connection", get_connection(timeout=timeout))
-    return send_mail(*args, **kwargs)
 
 
 def _safe_redirect_target(request):
@@ -69,13 +63,7 @@ def send_verification_email(request, user):
         "user": user,
     })
 
-    send_mail_with_short_timeout(
-        "Verify your AMRx Hub email",
-        message,
-        settings.DEFAULT_FROM_EMAIL,
-        [user.email],
-        fail_silently=False,
-    )
+    send_email_later("Verify your AMRx Hub email", message, [user.email], label="verification")
 
 def verify_email_view(request, uidb64, token):
     try:
@@ -165,18 +153,14 @@ def register_user(request):
             messages.error(request, 'Failed to create account. Please try again.')
             return render(request, 'authentication/signup.html')
 
-        # A mail failure must never block sign-up
-        try:
-            send_mail_with_short_timeout(
-                "Welcome to AMRx Hub!",
-                "Thank you for registering at AMRx Hub. If you have any questions, feel free to reach out to us. Or if you would prefer, " \
-                "you can watch our tutorial videos here: https://youtu.be/DFF-EhoydX8?si=9CQ0YXwB0Rf85-RN, on how to use the platform. We hope you enjoy your experience",
-                "no-reply@amrxhub.com",
-                [email],
-                fail_silently=False,
-            )
-        except Exception:
-            logger.exception('Could not send welcome email to user %s', _user_ref(user))
+        # Sent in the background; a mail failure never blocks sign-up
+        send_email_later(
+            "Welcome to AMRx Hub!",
+            "Thank you for registering at AMRx Hub. If you have any questions, feel free to reach out to us. Or if you would prefer, " \
+            "you can watch our tutorial videos here: https://youtu.be/DFF-EhoydX8?si=9CQ0YXwB0Rf85-RN, on how to use the platform. We hope you enjoy your experience",
+            [email],
+            label="welcome",
+        )
         try:
             send_verification_email(request, user)
         except Exception:
@@ -360,13 +344,7 @@ def password_reset_request(request):
                     },
                 )
 
-                send_mail_with_short_timeout(
-                    subject,
-                    message,
-                    settings.DEFAULT_FROM_EMAIL,
-                    [user.email],
-                    fail_silently=False,
-                )
+                send_email_later(subject, message, [user.email], label="password reset")
             elif not (ip_allowed and email_allowed):
                 logger.warning("Password reset rate limit reached")
 

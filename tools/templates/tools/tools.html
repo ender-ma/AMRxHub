@@ -72,7 +72,7 @@ Discover and access antimicrobial resistance analysis tools organized by categor
                 <h3>{{ category.name }}</h3>
                 <p class="card-body-text">{{ category.description|truncatewords:28 }}</p>
                 <div class="card-bottom">
-                    {% with count=category.get_tools_count %}
+                    {% with count=category.public_tools_count %}
                     <span>{{ count }} tool{{ count|pluralize }}</span>
                     {% endwith %}
                     <span class="card-cta">Explore <i class="fas fa-arrow-right"></i></span>
@@ -107,7 +107,7 @@ Discover and access antimicrobial resistance analysis tools organized by categor
                 <h3>{{ category.name }}</h3>
                 <p class="card-body-text">{{ category.description|truncatewords:28 }}</p>
                 <div class="card-bottom">
-                    {% with count=category.get_tools_count %}
+                    {% with count=category.public_tools_count %}
                     <span>{{ count }} tool{{ count|pluralize }}</span>
                     {% endwith %}
                     <span class="card-cta">Explore <i class="fas fa-arrow-right"></i></span>

@@ -36,9 +36,12 @@ class NotificationListView(LoginRequiredMixin, ListView):
             context['show_all_link'] = True
         return context
 
-class NotificationCountView(LoginRequiredMixin, View):
-    """API view to get unread notification count."""
+class NotificationCountView(View):
+    """API view to get unread notification count. Anonymous callers get a
+    JSON 401 rather than a redirect to the login page."""
     def get(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return JsonResponse({'count': 0}, status=401)
         return JsonResponse({'count': services.unread_count(request.user)})
 
 class MarkNotificationReadView(LoginRequiredMixin, View):

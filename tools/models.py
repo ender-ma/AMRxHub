@@ -99,12 +99,7 @@ class Tool(models.Model):
         help_text="Key features (one per line)"
     )
     
-    # Admin/Management
-    approval_status = models.CharField(
-        max_length=20,
-        choices=APPROVAL_STATUS,
-        default='approved'  # Changed from 'pending' to 'approved'
-    )
+    # Admin/Management (approval_status is defined above, with its index)
     added_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, 
         on_delete=models.SET_NULL, 
@@ -133,8 +128,7 @@ class Tool(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     approved_at = models.DateTimeField(null=True, blank=True)
     
-    # Status
-    is_active = models.BooleanField(default=True)
+    # Status (is_active is defined above, with its index)
     is_featured = models.BooleanField(default=False)
     
     # Analytics

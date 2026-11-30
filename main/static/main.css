@@ -122,6 +122,11 @@ button {
     color: var(--dark);
 }
 
+.site-logo picture {
+    display: flex;
+    flex-shrink: 0;
+}
+
 .site-logo img {
     width: 46px;
     height: 46px;

@@ -59,9 +59,10 @@ jobs:
       - name: Check for missing migrations
         run: python manage.py makemigrations --check --dry-run
 
-      # collectstatic is skipped: CompressedStaticFilesStorage has no manifest,
-      # so a missing static file can't break rendering. Add it here if the
-      # storage ever changes to a Manifest backend.
+      # The manifest storage fails the build if a CSS file points at a
+      # missing file; main/tests_speed.py checks template references.
+      - name: Collect static files
+        run: python manage.py collectstatic --noinput
 
       - name: Run tests
         run: python manage.py test --noinput

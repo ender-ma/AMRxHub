@@ -39,25 +39,27 @@ class PolicyPageTests(TestCase):
                 self.assertNotContains(response, 'Data controller: <b>AMRx Hub</b>')
                 self.assertNotIn('[', self.text(response).split('How to cite')[0])
 
+    # .env is loaded during tests too, so pin the values each test relies on
+    @override_settings(LEGAL_ENTITY_NAME='Helix Biogen Institute', LEGAL_ADDRESS='', CONTACT_EMAIL='amrtool344@gmail.com',
+                       HOSTING_REGION='', DATABASE_REGION='', ANALYTICS_REGION='', LEGAL_LAST_UPDATED='')
     def test_defaults_when_settings_are_empty(self):
         response = self.client.get(reverse('privacy_policy'))
         self.assertContains(response, 'operated by Helix Biogen Institute, Ogbomoso, Oyo State, Nigeria.')
         self.assertContains(response, 'mailto:amrtool344@gmail.com')
-        # Regions are written into the page (not settings)
-        for region in ('United States', 'European Union'):
-            self.assertContains(response, f'<td>{region}</td>')
+        self.assertContains(response, '<td>Outside Nigeria</td>', count=3)
         self.assertNotContains(response, 'Last updated')
         self.assertNotContains(self.client.get(reverse('authentication:terms')), 'Institue')
 
     @override_settings(LEGAL_ADDRESS='1 Test Road', CONTACT_EMAIL='legal@example.org', LEGAL_ENTITY_NAME='Test Institute',
-                       HOSTING_REGION='Germany', DATABASE_REGION='Germany', ANALYTICS_REGION='Germany',
+                       HOSTING_REGION='United States', DATABASE_REGION='Germany', ANALYTICS_REGION='European Union',
                        LEGAL_LAST_UPDATED='1 December 2026')
     def test_settings_fill_the_pages(self):
         response = self.client.get(reverse('privacy_policy'))
         self.assertContains(response, 'operated by Test Institute, 1 Test Road, Ogbomoso, Oyo State, Nigeria.')
         self.assertContains(response, 'mailto:legal@example.org')
         self.assertNotContains(response, 'amrtool344')
-        self.assertNotContains(response, '<td>Germany</td>')  # region settings are not used on the page
+        for region in ('United States', 'Germany', 'European Union'):
+            self.assertContains(response, f'<td>{region}</td>')
         self.assertContains(response, 'Version 1.0 · Last updated: 1 December 2026')
 
     def test_old_drafting_notes_are_gone(self):

@@ -168,6 +168,11 @@ DATABASES = {
     )
 }
 
+# Neon's pooled endpoint (host contains "-pooler") runs PgBouncer in
+# transaction mode, which can't keep server-side cursors open.
+if "-pooler" in (urlparse(database_url).hostname or ""):
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
+
 # -----------------------------------------------------------------------------
 # Cloudinary Configuration
 # -----------------------------------------------------------------------------
@@ -280,7 +285,7 @@ if os.getenv("CLOUDINARY_URL"):
             "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
         },
         "staticfiles": {
-            "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
         },
     }
 else:
@@ -289,7 +294,7 @@ else:
             "BACKEND": "django.core.files.storage.FileSystemStorage",
         },
         "staticfiles": {
-            "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
         },
     }
 
@@ -370,6 +375,8 @@ ANYMAIL = {
 
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "")
 EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "5"))
+# main/mail.py sends after the response, in a background thread
+SEND_EMAIL_IN_BACKGROUND = True
 
 # -----------------------------------------------------------------------------
 # Channels / Celery / Cache
@@ -457,6 +464,7 @@ if TESTING:
     }
     MEDIA_ROOT = Path(tempfile.gettempdir()) / "amrxhub-test-media"
     EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    SEND_EMAIL_IN_BACKGROUND = False  # so tests can read mail.outbox
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
     SECURE_SSL_REDIRECT = False
     SESSION_COOKIE_SECURE = False

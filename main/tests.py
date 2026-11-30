@@ -59,7 +59,7 @@ class ErrorPageTests(TestCase):
 
     def test_crashing_view_shows_custom_500(self):
         self.client.raise_request_exception = False
-        with patch('main.views.Advertisement.objects.filter', side_effect=RuntimeError('secret detail')):
+        with patch('main.views.Announcement.objects.filter', side_effect=RuntimeError('secret detail')):
             response = self.client.get(reverse('home'))
         self.assertContains(response, 'error-card', status_code=500)
         self.assertNotContains(response, 'secret detail', status_code=500)
