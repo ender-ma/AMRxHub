@@ -5,12 +5,22 @@ from django.utils import timezone
 from .models import TeamMember, GlossaryCategory, GlossaryTerm
 from django.db.models import Prefetch, Q
 from django.shortcuts import redirect
-from django.http import FileResponse, Http404, JsonResponse
-import os
+from django.conf import settings
+from django.http import HttpResponse
+from django.urls import reverse
+from django.views.decorators.http import require_GET
+
+# The advert carousel markup in main/home.html is commented out. Set this to
+# True when you uncomment it, so the home page queries adverts again.
+ADVERT_CAROUSEL_ENABLED = False
+
 
 def home_view(request):
     now = timezone.now()
-    adverts = Advertisement.objects.filter(start_date__lte=now, end_date__gte=now)
+    adverts = (
+        Advertisement.objects.filter(start_date__lte=now, end_date__gte=now)
+        if ADVERT_CAROUSEL_ENABLED else Advertisement.objects.none()
+    )
     announcements = Announcement.objects.filter(is_deleted=False).order_by('-date')[:5]
     return render(request, 'main/home.html', {
         'adverts': adverts,
@@ -37,6 +47,15 @@ def privacy_policy(request):
     Render the privacy policy page for authenticated users.
     """
     return render(request, 'main/privacy_policy.html')
+
+def cookie_policy(request):
+    return render(request, 'main/cookie_policy.html')
+
+def sponsorship_policy(request):
+    return render(request, 'main/sponsorship_policy.html')
+
+def curation_policy(request):
+    return render(request, 'main/curation_policy.html')
 
 def glossary(request):
     """
@@ -106,9 +125,13 @@ def documentation(request):
     ]
     return render(request, 'main/documentation.html', {'documents': documents})
 
-def sitemap_view(request):
-    sitemap_path = os.path.join(os.path.dirname(__file__), '..', 'sitemap.xml')
-    sitemap_path = os.path.abspath(sitemap_path)
-    if not os.path.exists(sitemap_path):
-        raise Http404("Sitemap not found.")
-    return FileResponse(open(sitemap_path, 'rb'), content_type='application/xml')
+@require_GET
+def robots_txt(request):
+    """Serve robots.txt from the project root, pointing at this site's sitemap."""
+    path = settings.BASE_DIR / 'robots.txt'
+    lines = [line for line in path.read_text(encoding='utf-8').splitlines()
+             if not line.lower().startswith('sitemap:')]
+    while lines and not lines[-1].strip():
+        lines.pop()
+    lines += ['', f"Sitemap: {request.build_absolute_uri(reverse('sitemap'))}"]
+    return HttpResponse('\n'.join(lines) + '\n', content_type='text/plain; charset=utf-8')

@@ -18,7 +18,7 @@ class AuthenticationFlowTests(TestCase):
             email='member@example.com', password=PASSWORD, first_name='Test', last_name='User',
         )
 
-    def test_registration_creates_user_signs_in_and_sends_welcome_email(self):
+    def test_registration_creates_user_signs_in_and_sends_welcome_and_verification_emails(self):
         response = self.client.post(reverse('authentication:register'), {
             'email': 'New.User@Example.com',
             'password': 'NewPassword123!',
@@ -28,7 +28,8 @@ class AuthenticationFlowTests(TestCase):
         })
         self.assertRedirects(response, reverse('home'), fetch_redirect_response=False)
         self.assertTrue(User.objects.filter(email='new.user@example.com').exists())
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(mail.outbox[1].subject, 'Verify your AMRx Hub email')
         self.assertEqual(int(self.client.session['_auth_user_id']), User.objects.get(email='new.user@example.com').pk)
 
     def test_registration_rejects_mismatched_passwords_and_duplicate_email(self):

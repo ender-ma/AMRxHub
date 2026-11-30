@@ -50,3 +50,16 @@ def email_domain_has_mx(email):
         return True
     except Exception:
         return False
+
+def axes_username(request, credentials):
+    """The login name django-axes locks out on. The site's forms send `email`,
+    the admin login form sends `username`. Lower-cased so case changes don't
+    reset the count."""
+    credentials = credentials or {}
+    data = request.POST if request is not None else {}
+    for source in (credentials, data):
+        for field in ("email", "username"):
+            value = source.get(field)
+            if value:
+                return str(value).strip().lower()
+    return None

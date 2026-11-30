@@ -1,0 +1,59 @@
+{% extends "legal_base.html" %}
+
+{% block heading %}Cookie Policy{% endblock %}
+{% block title %}Cookie Policy - AMRx Hub{% endblock %}
+{% block body_class %}policy-page{% endblock %}
+
+{% block content %}
+{% include "partials/policy_header.html" %}
+
+<div class="blog-content">
+<p>AMRx Hub uses four essential cookies and one local-storage cache to make the site work. Optional analytics run only if you say yes. This policy lists each of them, explains why we use them and tells you how to change your choice. It follows Article 19 of the NDPC's General Application and Implementation Directive 2025 (GAID).</p>
+<p>AMRx Hub is operated by {{ LEGAL_ENTITY_NAME }}, Ogbomoso, Oyo State, Nigeria, which is responsible for the cookies described here.</p>
+<h2>1. What cookies and similar technologies are</h2>
+<p>A cookie is a small text file a website stores in your browser. Local storage does a similar job and keeps data in your browser until it is cleared. GAID treats tools that work like cookies in the same way as cookies, so this policy covers both.</p>
+<h2>2. What we use</h2>
+<div class="table-wrap"><table class="table">
+<thead>
+<tr>
+<th>Name</th><th>Type</th><th>What it does</th><th>How long it lasts</th><th>Category</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>sessionid</td><td>Cookie</td><td>Keeps you signed in as you move between pages</td><td>Until you close your browser</td><td>Strictly necessary</td></tr>
+<tr>
+<td>csrftoken</td><td>Cookie</td><td>Protects our forms from cross-site request forgery, a type of attack</td><td>1 year</td><td>Strictly necessary</td></tr>
+<tr>
+<td>messages</td><td>Cookie</td><td>Shows one-time notices such as &quot;You have signed out&quot;</td><td>Deleted as soon as the notice is shown</td><td>Strictly necessary</td></tr>
+<tr>
+<td>amrx_consent</td><td>Cookie</td><td>Remembers your cookie choices so we do not ask on every page</td><td>6 months</td><td>Strictly necessary</td></tr>
+<tr>
+<td>amrxhub.searchCatalog.v1 and amrxhub.searchCatalog.v1.ts</td><td>Local storage</td><td>Keeps a copy of our public list of tools and resources so search works instantly. It contains no information about you.</td><td>Refreshed every 24 hours</td><td>Strictly necessary</td></tr>
+<tr>
+<td>Umami analytics</td><td>Script; stores nothing on your device</td><td>Counts page visits, the website you came from, browser and device type, and country</td><td>Nothing is stored on your device</td><td>Analytics (optional)</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Strictly necessary</strong> items support security, sign-in and basic functions of the site. Under GAID Article 19, they do not need your consent, and the site would not work without them.</p>
+<p><strong>Analytics</strong> is off until you accept it. When you accept, your browser loads Umami, a cookieless analytics service. Umami uses your IP address only to work out your country and does not store it. If you reject analytics or ignore the notice, Umami never loads.</p>
+<h2>3. What we do without cookies</h2>
+<ul>
+<li><strong>Tool statistics.</strong> When anyone opens a tool through AMRx Hub, our server records which tool was opened and when. It stores nothing on your device. Our Privacy Policy explains how we count unique visitors without keeping your IP address.</li>
+<li><strong>Security logs.</strong> Our hosting provider records basic request details, such as IP address, browser type and page, to keep the site secure.</li>
+</ul>
+<h2>4. What we do not use</h2>
+<p>We do not use advertising cookies, tracking pixels, social-media plug-ins or third-party embedded content. Sponsored placements on AMRx Hub use no cookies and are shown to every visitor alike.</p>
+<h2>5. Other websites</h2>
+<p>Our links to tools, databases, YouTube, X and Slack take you to websites we do not control. When you choose Sign in with Google, you are taken to Google's own pages. Those sites set their own cookies under their own policies.</p>
+<h2>6. Your choices</h2>
+<ul>
+<li><strong>On your first visit</strong>, a notice asks you to accept or reject optional cookies. You can also choose by category.</li>
+<li><strong>To change your choice later</strong>, select Cookie settings in the footer of any page. If you withdraw consent, analytics stops loading straight away.</li>
+<li><strong>In your browser</strong>, you can block or delete cookies and clear local storage. If you block strictly necessary cookies, signing in and our forms will not work.</li>
+</ul>
+<h2>7. Changes to this policy</h2>
+<p>If we add a cookie or change what one does, we will update this policy and its date. If the change affects optional cookies, we will ask for your choice again.</p>
+<h2>8. Contact</h2>
+<p>Questions about cookies: <a href="mailto:{{ CONTACT_EMAIL }}">{{ CONTACT_EMAIL }}</a>. Read our Privacy Policy for your other rights.</p>
+</div>
+{% endblock %}

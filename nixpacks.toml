@@ -1,6 +1,5 @@
 [phases.setup]
 nixPkgs = [
-  "default-libmysqlclient-dev",
   "g++",
   "gcc", 
   "libffi-dev", 
@@ -22,4 +21,4 @@ cmds = [
 ]
 
 [start]
-cmd = ". /opt/venv/bin/activate && python manage.py migrate && python manage.py setup_oauth && gunicorn main.wsgi:application"
+cmd = ". /opt/venv/bin/activate && gunicorn main.wsgi:application -c gunicorn.conf.py"

@@ -40,6 +40,14 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     date_joined = models.DateTimeField(default=timezone.now)
     is_email_verified = models.BooleanField(default=False)
     email_verification_token = models.CharField(max_length=64, blank=True, null=True)
+    # Which version of the Terms of Use the user agreed to at sign-up, and when
+    terms_version = models.CharField(max_length=20, blank=True)
+    terms_accepted_at = models.DateTimeField(null=True, blank=True)
+
+    def record_terms_acceptance(self):
+        from django.conf import settings
+        self.terms_version = settings.LEGAL_TERMS_VERSION
+        self.terms_accepted_at = timezone.now()
 
     def generate_verification_token(self):
         self.email_verification_token = get_random_string(48)

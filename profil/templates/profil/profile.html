@@ -67,7 +67,7 @@
                         
                         {% if user.is_staff %}
                             <div class="staff-actions">
-                                <a href="/admin/" class="admin-link">
+                                <a href="{% url 'admin:index' %}" class="admin-link">
                                     <i class="fas fa-cog"></i> Admin
                                 </a>
                             </div>
@@ -232,7 +232,7 @@
                     <div class="setting-item">
                         <div class="setting-info">
                             <h4>Research Updates</h4>
-                            <p>Get notified about newsletters and general research updates</p>
+                            <p>Send me occasional research updates by email. You can unsubscribe at any time.</p>
                         </div>
                         <label class="toggle-switch">
                             <input type="checkbox" id="settings-receive_research_updates-edit" {% if profile.receive_research_updates %}checked{% endif %}>
@@ -283,16 +283,6 @@
                             </button>
                         </div>
                         
-                        {% comment %} <div class="danger-option">
-                            <div class="danger-header">
-                                <i class="fas fa-exchange-alt danger-icon"></i>
-                                <h5>Transfer Account</h5>
-                            </div>
-                            <p class="danger-desc">Transfer your account to another email address. This action cannot be undone.</p>
-                            <button class="danger-btn" onclick="transferAccount()">
-                                Transfer Account
-                            </button>
-                        </div> {% endcomment %}
                         
                         <div class="danger-option">
                             <div class="danger-header">
@@ -997,55 +987,6 @@
     
     function changePassword() {
         window.location.href = "{% url 'authentication:password_reset' %}";
-    }
-    
-    function transferAccount() {
-        const newEmail = prompt('Enter the new email address to transfer your account to:');
-        if (!newEmail) return;
-        
-        fetch('/profile/transfer-account/', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': getCookie('csrftoken'),
-            },
-            body: JSON.stringify({ new_email: newEmail })
-        })
-        .then(response => response.json())
-        .then(data => {
-            showNotification(data.message, data.success ? 'success' : 'error');
-        })
-        .catch(() => {
-            showNotification('An error occurred while processing your request.', 'error');
-        });
-    }
-    
-    function deleteAccount() {
-        const confirmed = prompt('Type DELETE to confirm account deletion. This action cannot be undone.');
-        if (confirmed === 'DELETE') {
-            fetch('/profile/delete-account/', {
-                method: 'POST',
-                headers: {
-                    'X-CSRFToken': getCookie('csrftoken'),
-                }
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    showNotification('Your account has been deleted.', 'success');
-                    setTimeout(() => {
-                        window.location.href = '/';
-                    }, 2000);
-                } else {
-                    showNotification(data.message || 'Failed to delete account.', 'error');
-                }
-            })
-            .catch(() => {
-                showNotification('An error occurred while processing your request.', 'error');
-            });
-        } else if (confirmed !== null) {
-            showNotification('You must type DELETE to confirm account deletion.', 'error');
-        }
     }
     
     function showNotification(message, type) {

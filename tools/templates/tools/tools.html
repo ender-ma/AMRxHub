@@ -27,6 +27,37 @@ Discover and access antimicrobial resistance analysis tools organized by categor
 <section id="live-search-results" class="page-section" style="display:none;"></section>
 
 <div id="tools-directory">
+    <!-- SPONSORED TOOLS: paid placements, labelled with the sponsor (Sponsorship and Advertising Policy) -->
+    {% if sponsored_tools %}
+    <section class="page-section sponsored-section" aria-labelledby="sponsored-heading">
+        <div class="section-heading">
+            <h2 id="sponsored-heading"><i class="fas fa-handshake"></i> Sponsored</h2>
+            <p>Paid placements. Sponsorship never changes our listings or search results.
+                <a href="{% url 'sponsorship_policy' %}">How sponsorship works</a></p>
+        </div>
+
+        <div class="list-grid">
+            {% for tool in sponsored_tools %}
+            <a href="{% url 'tools:tool_detail' tool.id %}" class="list-card list-card--sponsored">
+                <div class="card-icon">
+                    {% if tool.logo %}
+                        <img src="{{ tool.logo.url }}" alt="">
+                    {% else %}
+                        <i class="fas fa-cog"></i>
+                    {% endif %}
+                </div>
+                <div class="list-card-body">
+                    <span class="sponsored-badge">Sponsored · {{ tool.sponsor_name }}</span>
+                    <h3>{{ tool.name }}</h3>
+                    <p>{{ tool.short_description }}</p>
+                    <span class="card-meta">{{ tool.category.name }}</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
     <!-- FEATURED TOOLS -->
     {% if featured_tools %}
     <section class="page-section">
@@ -72,7 +103,7 @@ Discover and access antimicrobial resistance analysis tools organized by categor
                 <h3>{{ category.name }}</h3>
                 <p class="card-body-text">{{ category.description|truncatewords:28 }}</p>
                 <div class="card-bottom">
-                    {% with count=category.get_tools_count %}
+                    {% with count=category.public_tools_count %}
                     <span>{{ count }} tool{{ count|pluralize }}</span>
                     {% endwith %}
                     <span class="card-cta">Explore <i class="fas fa-arrow-right"></i></span>
@@ -84,7 +115,7 @@ Discover and access antimicrobial resistance analysis tools organized by categor
                 <h3>No organism-specific categories available</h3>
                 <p>Organism-specific tool categories will appear here when added by administrators.</p>
                 {% if user.is_staff %}
-                <p style="margin-top:14px;"><a href="/admin/tools/toolcategory/add/" class="nav-button"><i class="fas fa-plus"></i> Add Category (Admin)</a></p>
+                <p style="margin-top:14px;"><a href="{% url 'admin:tools_toolcategory_add' %}" class="nav-button"><i class="fas fa-plus"></i> Add Category (Admin)</a></p>
                 {% endif %}
             </div>
             {% endfor %}
@@ -107,7 +138,7 @@ Discover and access antimicrobial resistance analysis tools organized by categor
                 <h3>{{ category.name }}</h3>
                 <p class="card-body-text">{{ category.description|truncatewords:28 }}</p>
                 <div class="card-bottom">
-                    {% with count=category.get_tools_count %}
+                    {% with count=category.public_tools_count %}
                     <span>{{ count }} tool{{ count|pluralize }}</span>
                     {% endwith %}
                     <span class="card-cta">Explore <i class="fas fa-arrow-right"></i></span>
@@ -119,7 +150,7 @@ Discover and access antimicrobial resistance analysis tools organized by categor
                 <h3>No categories available</h3>
                 <p>Tool categories will appear here when added by administrators.</p>
                 {% if user.is_staff %}
-                <p style="margin-top:14px;"><a href="/admin/tools/toolcategory/add/" class="nav-button"><i class="fas fa-plus"></i> Add Category (Admin)</a></p>
+                <p style="margin-top:14px;"><a href="{% url 'admin:tools_toolcategory_add' %}" class="nav-button"><i class="fas fa-plus"></i> Add Category (Admin)</a></p>
                 {% endif %}
             </div>
             {% endfor %}

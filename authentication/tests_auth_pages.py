@@ -34,19 +34,12 @@ class AuthenticationPageTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response["Location"], "/")
 
-    def test_google_login_without_oauth_config_redirects_to_login(self):
-        response = self.client.get(reverse("authentication:google_login"))
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(response["Location"], reverse("authentication:login"))
-
-    @override_settings(GOOGLE_CLIENT_ID="fake-client", GOOGLE_CLIENT_SECRET="fake-secret")
-    def test_google_login_with_oauth_config_redirects_to_allauth(self):
-        response = self.client.get(
-            reverse("authentication:google_login"),
-            {"process": "login", "next": "/"},
-        )
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(
-            response["Location"],
-            "/accounts/google/login/?process=login&next=%2F",
-        )
+    def test_google_buttons_are_post_forms_with_csrf_token(self):
+        for url_name, process in (("authentication:login", "login"), ("authentication:signup", "signup")):
+            with self.subTest(page=url_name):
+                html = self.client.get(reverse(url_name)).content.decode()
+                form_start = html.index('class="google-form"')
+                form = html[html.rindex("<form", 0, form_start):html.index("</form>", form_start)]
+                self.assertIn('method="post"', form)
+                self.assertIn(f'action="/accounts/google/login/?process={process}&amp;next=%2F"', form)
+                self.assertIn("csrfmiddlewaretoken", form)

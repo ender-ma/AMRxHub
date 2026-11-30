@@ -1,7 +1,8 @@
-from django.db import models
 from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db import models
 from django.urls import reverse
-from django.db import migrations, models
+from django.utils import timezone
 
 class ToolCategory(models.Model):
     CATEGORY_TYPE_CHOICES = (
@@ -99,12 +100,7 @@ class Tool(models.Model):
         help_text="Key features (one per line)"
     )
     
-    # Admin/Management
-    approval_status = models.CharField(
-        max_length=20,
-        choices=APPROVAL_STATUS,
-        default='approved'  # Changed from 'pending' to 'approved'
-    )
+    # Admin/Management (approval_status is defined above, with its index)
     added_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, 
         on_delete=models.SET_NULL, 
@@ -133,9 +129,15 @@ class Tool(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     approved_at = models.DateTimeField(null=True, blank=True)
     
-    # Status
-    is_active = models.BooleanField(default=True)
-    is_featured = models.BooleanField(default=False)
+    # Status (is_active is defined above, with its index)
+    is_featured = models.BooleanField(default=False)  # unpaid curators' pick, never sold
+
+    # Sponsorship: a paid, labelled placement (Sponsorship and Advertising Policy).
+    # It never changes the tool's normal listing, description or search position.
+    is_sponsored = models.BooleanField(default=False, db_index=True)
+    sponsor_name = models.CharField(max_length=100, blank=True, help_text="Shown on the Sponsored label.")
+    sponsored_from = models.DateField(null=True, blank=True, help_text="First day of the placement.")
+    sponsored_until = models.DateField(null=True, blank=True, help_text="Last day of the placement. It ends automatically.")
     
     # Analytics
     click_count = models.IntegerField(default=0)
@@ -148,6 +150,32 @@ class Tool(models.Model):
     def __str__(self):
         return f"{self.name} ({self.category.name})"
     
+    def clean(self):
+        super().clean()
+        if self.is_sponsored:
+            errors = {}
+            if not self.sponsor_name.strip():
+                errors['sponsor_name'] = 'A sponsored placement must name its sponsor.'
+            if not self.sponsored_from:
+                errors['sponsored_from'] = 'Set the first day of the placement.'
+            if not self.sponsored_until:
+                errors['sponsored_until'] = 'Set the last day of the placement.'
+            elif self.sponsored_from and self.sponsored_until < self.sponsored_from:
+                errors['sponsored_until'] = 'The last day must be on or after the first day.'
+            if self.approval_status != 'approved' or not self.is_active:
+                errors['is_sponsored'] = 'Only approved, active tools can be sponsored.'
+            if errors:
+                raise ValidationError(errors)
+
+    @classmethod
+    def sponsored_on(cls, day=None):
+        """Approved, active tools whose sponsorship covers `day` (default today)."""
+        day = day or timezone.localdate()
+        return cls.objects.filter(
+            is_sponsored=True, sponsored_from__lte=day, sponsored_until__gte=day,
+            is_active=True, approval_status='approved',
+        )
+
     @property
     def is_approved(self):
         return self.approval_status == 'approved'
@@ -163,18 +191,10 @@ class Tool(models.Model):
 class ToolClick(models.Model):
     """One anonymous click on a tool's access link.
 
-    New clicks store no user and no IP address, only a daily-rotating hash so
-    unique visitors can be counted without identifying anyone. `user` and
-    `ip_address` are kept only so older rows are not lost.
+    No IP address or account is stored. Unique visitors are counted with a
+    random daily value that is destroyed after a day (see tracking.py).
     """
     tool = models.ForeignKey(Tool, on_delete=models.CASCADE, related_name='clicks')
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True
-    )
-    ip_address = models.GenericIPAddressField(null=True, blank=True)
     visitor_hash = models.CharField(max_length=64, blank=True, db_index=True)
     timestamp = models.DateTimeField(auto_now_add=True, db_index=True)
 

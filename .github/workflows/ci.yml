@@ -38,6 +38,9 @@ jobs:
       SECRET_KEY: ci-only-placeholder-not-a-real-secret
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/amrxhub_ci
       TEST_USE_DATABASE_URL: "true"
+      GOOGLE_CLIENT_ID: ci-placeholder-client-id
+      GOOGLE_CLIENT_SECRET: ci-placeholder-not-a-real-secret
+      ALLOWED_HOSTS: amrxhub.helixbiogeninstitute.org
 
     steps:
       - uses: actions/checkout@v7
@@ -47,12 +50,6 @@ jobs:
           python-version: "3.11" # same as the Dockerfile
           cache: pip
           cache-dependency-path: requirements.txt
-
-      # mysqlclient in requirements.txt compiles from source, same as the Dockerfile
-      - name: Install system packages
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends default-libmysqlclient-dev pkg-config
 
       - name: Install dependencies
         run: |
@@ -65,9 +62,10 @@ jobs:
       - name: Check for missing migrations
         run: python manage.py makemigrations --check --dry-run
 
-      # collectstatic is skipped: CompressedStaticFilesStorage has no manifest,
-      # so a missing static file can't break rendering. Add it here if the
-      # storage ever changes to a Manifest backend.
+      # The manifest storage fails the build if a CSS file points at a
+      # missing file; main/tests_speed.py checks template references.
+      - name: Collect static files
+        run: python manage.py collectstatic --noinput
 
       - name: Run tests
         run: python manage.py test --noinput

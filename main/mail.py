@@ -1,0 +1,46 @@
+"""Send email after the response, so a slow mail provider never delays a page.
+
+The email is handed to a daemon thread once the current database transaction
+commits (straight away outside a transaction). Failures are logged, never
+raised. A worker that restarts mid-send loses that one email, which is
+acceptable for these notices; anything that must not be lost needs a queue.
+"""
+import logging
+import threading
+
+from django.conf import settings
+from django.core.mail import get_connection, send_mail
+from django.db import transaction
+
+logger = logging.getLogger(__name__)
+
+
+def _send(subject, message, recipient_list, from_email, html_message, label):
+    try:
+        timeout = min(getattr(settings, "EMAIL_TIMEOUT", 5), 10)
+        send_mail(
+            subject,
+            message,
+            from_email or settings.DEFAULT_FROM_EMAIL,
+            recipient_list,
+            fail_silently=False,
+            html_message=html_message,
+            connection=get_connection(timeout=timeout),
+        )
+    except Exception:
+        logger.exception("Could not send %s email", label)
+
+
+def send_email_later(subject, message, recipient_list, from_email=None, html_message=None, label="an"):
+    """Queue an email. `label` names it in the log if sending fails; never put
+    the recipient's address in it."""
+    args = (subject, message, list(recipient_list), from_email, html_message, label)
+
+    if not getattr(settings, "SEND_EMAIL_IN_BACKGROUND", True):
+        _send(*args)  # tests: send at once so mail.outbox can be checked
+        return
+
+    def start_thread():
+        threading.Thread(target=_send, args=args, daemon=True, name=f"email-{label}").start()
+
+    transaction.on_commit(start_thread)

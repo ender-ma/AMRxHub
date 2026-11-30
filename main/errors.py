@@ -47,6 +47,18 @@ def csrf_failure(request, reason=""):
     return error_response(403, CSRF_MESSAGE)
 
 
+LOCKOUT_MESSAGE = (
+    "Too many sign-in attempts",
+    "For your security, sign-in for this account has been paused for 30 minutes "
+    "after several failed attempts. Please try again later, or reset your password.",
+)
+
+
+def lockout(request, response=None, credentials=None):
+    """django-axes calls this when an email + IP pair is locked out."""
+    return error_response(429, LOCKOUT_MESSAGE)
+
+
 def error_preview(request, status):
     """DEBUG-only: Django shows its debug pages instead of the handlers above."""
     return error_response(status)

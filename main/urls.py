@@ -3,21 +3,14 @@ from django.urls import path, include
 from . import views 
 from . import api
 from . import errors
+from . import csp
 from django.contrib.auth import views as auth_views
 from django.conf import settings
 from django.conf.urls.static import static
-from .views import sitemap_view
-from django.http import HttpResponse
-from django.views.decorators.http import require_GET
-import os
+from django.contrib.sitemaps.views import sitemap
+from django.views.decorators.cache import cache_page
 from tools.views import flag_tool
-
-@require_GET
-def static_sitemap(request):
-    sitemap_path = os.path.join(settings.BASE_DIR, 'sitemap.xml')
-    with open(sitemap_path, 'r') as f:
-        content = f.read()
-    return HttpResponse(content, content_type='application/xml')
+from .sitemaps import SITEMAPS
 
 # Admin site customization
 admin.site.site_header = "AMRx Hub Administration"
@@ -36,7 +29,7 @@ urlpatterns = [
     path('auth/', include('authentication.urls')),
     path('accounts/', include('allauth.urls')),  # Include Allauth URLs for social authentication
     path('profile/', include('profil.urls')),  # Updated to use profil app
-    path('admin/', admin.site.urls),
+    path(settings.ADMIN_URL, admin.site.urls),
     path('', views.home_view, name='home'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
     path('notifications/', include('notifications.urls', namespace='notifications')),
@@ -47,6 +40,10 @@ urlpatterns = [
     path('about/', views.about, name='about'),
     path('help/', views.help, name='help'),
     path('privacy_policy/', views.privacy_policy, name='privacy_policy'),
+    path('cookie-policy/', views.cookie_policy, name='cookie_policy'),
+    path('sponsorship-policy/', views.sponsorship_policy, name='sponsorship_policy'),
+    path('curation-policy/', views.curation_policy, name='curation_policy'),
+    path('cookie-consent/', include('cookie_consent.urls')),
     path('glossary/', views.glossary, name='glossary'),
     path('collaborators/', views.collaborators, name='collaborators'),
     path('affiliations/', views.affiliations, name='affiliations'),
@@ -56,7 +53,9 @@ urlpatterns = [
     path("api/flag-tool", flag_tool, name="flag_tool"),
 
 
-    path('sitemap.xml', static_sitemap, name='static_sitemap'),
+    path('sitemap.xml', cache_page(60 * 60)(sitemap), {'sitemaps': SITEMAPS}, name='sitemap'),
+    path('robots.txt', views.robots_txt, name='robots_txt'),
+    path('csp-report/', csp.csp_report, name='csp_report'),
 ] 
 
 if settings.DEBUG:

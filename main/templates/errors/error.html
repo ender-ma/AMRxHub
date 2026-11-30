@@ -36,6 +36,7 @@
             font-weight: 700;
             text-decoration: none;
         }
+        .error-brand picture { display: flex; }
         .error-brand img { width: 56px; height: 56px; object-fit: contain; }
         .error-code {
             margin: 16px 0 0;
@@ -70,7 +71,10 @@
 <body>
     <main class="error-card">
         <a class="error-brand" href="/">
-            <img src="{% static 'img/AMRx HUB Logo.png' %}" alt="">
+            <picture>
+                <source srcset="{% static 'img/amrx-hub-logo.webp' %}" type="image/webp">
+                <img src="{% static 'img/amrx-hub-logo.png' %}" alt="" width="56" height="56">
+            </picture>
             <span>AMRx Hub</span>
         </a>
         <p class="error-code">{{ status }}</p>

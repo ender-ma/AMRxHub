@@ -4,6 +4,11 @@ class Advertisement(models.Model):
     title = models.CharField(max_length=100)
     image = models.ImageField(upload_to='adverts/')
     url = models.URLField()
+    sponsor_name = models.CharField(
+        max_length=100, blank=True,
+        help_text="Required for paid adverts: the slide is labelled \"Sponsored · <name>\". "
+                  "Leave blank only for AMRx Hub's own notices.",
+    )
     start_date = models.DateTimeField()
     end_date = models.DateTimeField()
     display_duration = models.IntegerField(default=5)  # seconds per image

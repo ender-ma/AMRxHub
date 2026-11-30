@@ -3,11 +3,10 @@ from django.http import JsonResponse
 from django.views import View
 from django.views.generic import ListView, FormView, TemplateView
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
-from django.utils import timezone
 from django.contrib import messages
-from django.db.models import Q
 from django.core.paginator import Paginator
 from .models import Notification, UserNotificationPreference
+from . import services
 from .forms import BroadcastNotificationForm, NotificationPreferenceForm
 
 class NotificationListView(LoginRequiredMixin, ListView):
@@ -19,10 +18,8 @@ class NotificationListView(LoginRequiredMixin, ListView):
     
     def get_queryset(self):
         """Return notifications for current user and universal notifications."""
-        return Notification.objects.filter(
-            Q(user=self.request.user) | 
-            Q(is_universal=True)
-        ).order_by('-created_at')
+        user = self.request.user
+        return services.with_read_state(services.visible_to(user), user).order_by('-created_at')
     
     def get_template_names(self):
         """Return different template based on format parameter."""
@@ -39,43 +36,31 @@ class NotificationListView(LoginRequiredMixin, ListView):
             context['show_all_link'] = True
         return context
 
-class NotificationCountView(LoginRequiredMixin, View):
-    """API view to get unread notification count."""
+class NotificationCountView(View):
+    """API view to get unread notification count. Anonymous callers get a
+    JSON 401 rather than a redirect to the login page."""
     def get(self, request, *args, **kwargs):
-        count = Notification.objects.filter(
-            Q(user=request.user) | Q(is_universal=True),
-            is_read=False
-        ).count()
-        return JsonResponse({'count': count})
+        if not request.user.is_authenticated:
+            return JsonResponse({'count': 0}, status=401)
+        return JsonResponse({'count': services.unread_count(request.user)})
 
 class MarkNotificationReadView(LoginRequiredMixin, View):
     """View to mark a notification as read."""
     def post(self, request, pk, *args, **kwargs):
-        notification = get_object_or_404(
-            Notification, 
-            Q(user=request.user) | Q(is_universal=True),
-            pk=pk
-        )
-        notification.mark_as_read()
+        notification = get_object_or_404(services.visible_to(request.user), pk=pk)
+        services.mark_read(request.user, notification)
         return JsonResponse({'success': True})
     
     def get(self, request, pk, *args, **kwargs):
         # Allow GET for simple links
-        notification = get_object_or_404(
-            Notification, 
-            Q(user=request.user) | Q(is_universal=True),
-            pk=pk
-        )
-        notification.mark_as_read()
+        notification = get_object_or_404(services.visible_to(request.user), pk=pk)
+        services.mark_read(request.user, notification)
         return redirect('notifications:notification-list')
 
 class MarkAllReadView(LoginRequiredMixin, View):
     """View to mark all notifications as read."""
     def post(self, request, *args, **kwargs):
-        Notification.objects.filter(
-            Q(user=request.user) | Q(is_universal=True),
-            is_read=False
-        ).update(is_read=True, read_at=timezone.now())
+        services.mark_all_read(request.user)
         return JsonResponse({'success': True})
 
 class UpdateNotificationPreferencesView(LoginRequiredMixin, FormView):

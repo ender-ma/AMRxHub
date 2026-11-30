@@ -1,6 +1,7 @@
 import os
 import sys
 import tempfile
+from datetime import timedelta
 from pathlib import Path
 
 import cloudinary
@@ -34,6 +35,9 @@ def env_list(name: str, default: list[str]) -> list[str]:
 DEBUG = env_bool("DEBUG", False)
 ENVIRONMENT = os.environ.get("ENVIRONMENT", "development").strip().lower()
 
+if ENVIRONMENT == "production" and DEBUG:
+    raise ImproperlyConfigured("DEBUG must be False when ENVIRONMENT is production.")
+
 # `python manage.py test` runs offline: see the overrides at the end of this file
 TESTING = len(sys.argv) > 1 and sys.argv[1] == "test"
 
@@ -49,6 +53,13 @@ ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", [])
 
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", [])
 CSRF_FAILURE_VIEW = "main.errors.csrf_failure"
+
+# Number of reverse proxies in front of Django that append to X-Forwarded-For.
+# Railway has one. See main/net.py.
+TRUSTED_PROXY_COUNT = int(os.environ.get("TRUSTED_PROXY_COUNT", "1"))
+
+# Path of the Django admin, without a leading slash
+ADMIN_URL = os.environ.get("ADMIN_URL", "admin/").strip().strip("/") + "/"
 
 
 # -----------------------------------------------------------------------------
@@ -70,12 +81,14 @@ INSTALLED_APPS = [
     "notifications",
     "history",
     "resources",
+    "cookie_consent",
     "allauth",
     "allauth.account",
     "allauth.socialaccount",
     "allauth.socialaccount.providers.google",
-    "channels",
     "anymail",
+    "axes",
+    "csp",
 ]
 
 AUTH_USER_MODEL = "authentication.CustomUser"
@@ -96,7 +109,15 @@ MIDDLEWARE = [
 if not DEBUG:
     MIDDLEWARE.append("django.middleware.http.ConditionalGetMiddleware")
 
+# Content-Security-Policy, report-only for now (see "Content-Security-Policy" below)
+MIDDLEWARE.append("csp.middleware.CSPMiddleware")
+
+# django-axes must be the last middleware
+MIDDLEWARE.append("axes.middleware.AxesMiddleware")
+
 AUTHENTICATION_BACKENDS = [
+    # django-axes must be the first backend
+    "axes.backends.AxesStandaloneBackend",
     "django.contrib.auth.backends.ModelBackend",
     "allauth.account.auth_backends.AuthenticationBackend",
 ]
@@ -107,7 +128,6 @@ AUTHENTICATION_BACKENDS = [
 # -----------------------------------------------------------------------------
 ROOT_URLCONF = "main.urls"
 WSGI_APPLICATION = "main.wsgi.application"
-ASGI_APPLICATION = "main.asgi.application"
 
 TEMPLATES = [
     {
@@ -123,6 +143,8 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "main.context_processors.legal",
+                "cookie_consent.context_processors.consent",
             ],
         },
     },
@@ -148,6 +170,11 @@ DATABASES = {
     )
 }
 
+# Neon's pooled endpoint (host contains "-pooler") runs PgBouncer in
+# transaction mode, which can't keep server-side cursors open.
+if "-pooler" in (urlparse(database_url).hostname or ""):
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
+
 # -----------------------------------------------------------------------------
 # Cloudinary Configuration
 # -----------------------------------------------------------------------------
@@ -163,7 +190,7 @@ if os.getenv("CLOUDINARY_URL"):
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
-        "OPTIONS": {"min_length": 6},
+        "OPTIONS": {"min_length": 8},
     },
     {"NAME": "authentication.validators.CustomPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -207,13 +234,66 @@ elif DEBUG:
     import warnings
     warnings.warn("GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET missing from environment. Google login will fail.")
 
-SOCIALACCOUNT_STORE_TOKENS = True
+SOCIALACCOUNT_STORE_TOKENS = False
 SOCIALACCOUNT_EMAIL_VERIFICATION = "none"
 SOCIALACCOUNT_AUTO_SIGNUP = True
-SOCIALACCOUNT_LOGIN_ON_GET = True # False Get the user to confirm before signing up
+SOCIALACCOUNT_LOGIN_ON_GET = False  # the Google buttons POST, with a CSRF token
 SOCIALACCOUNT_ADAPTER = "authentication.adapters.CustomSocialAccountAdapter"
 
 TOOL_FLAG_EMAIL = os.environ.get("TOOL_FLAG_EMAIL", "")
+
+
+# -----------------------------------------------------------------------------
+# Legal pages, consent and analytics
+# -----------------------------------------------------------------------------
+# Version of the Terms a user accepts at sign-up (stored on the user)
+LEGAL_TERMS_VERSION = "0.6"
+# Changing this shows the cookie dialog again to everyone
+COOKIE_POLICY_VERSION = "1.0"
+
+LEGAL_ENTITY_NAME = os.environ.get("LEGAL_ENTITY_NAME", "").strip() or "Helix Biogen Institute"
+LEGAL_ADDRESS = os.environ.get("LEGAL_ADDRESS", "").strip()  # street part; "Ogbomoso, ..." is always shown
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "").strip() or "amrtool344@gmail.com"
+HOSTING_REGION = os.environ.get("HOSTING_REGION", "").strip()
+DATABASE_REGION = os.environ.get("DATABASE_REGION", "").strip()
+ANALYTICS_REGION = os.environ.get("ANALYTICS_REGION", "").strip()
+LEGAL_LAST_UPDATED = os.environ.get("LEGAL_LAST_UPDATED", "").strip()
+
+# Umami analytics (free Umami Cloud plan, no API key) loads only after a
+# visitor accepts analytics. Unset uses AMRx Hub's site; set either variable to
+# an empty value to turn analytics off and show the essential-cookies-only notice.
+UMAMI_WEBSITE_ID = os.environ.get("UMAMI_WEBSITE_ID", "b75272af-3a89-407e-a48a-e776fa875521").strip()
+UMAMI_SCRIPT_URL = os.environ.get("UMAMI_SCRIPT_URL", "https://cloud.umami.is/script.js").strip()
+
+# -----------------------------------------------------------------------------
+# Content-Security-Policy (django-csp), REPORT-ONLY
+# -----------------------------------------------------------------------------
+# Browsers block nothing yet: they report what this policy *would* block to
+# /csp-report/, which logs each report (search Railway's logs for "CSP
+# violation"). Once a week of reports shows only expected sources, rename the
+# setting to CONTENT_SECURITY_POLICY to enforce it.
+_umami = urlparse(UMAMI_SCRIPT_URL)
+UMAMI_ORIGIN = f"{_umami.scheme}://{_umami.netloc}" if _umami.scheme and _umami.netloc else None
+_analytics = [UMAMI_ORIGIN] if UMAMI_ORIGIN else []
+
+CONTENT_SECURITY_POLICY_REPORT_ONLY = {
+    "DIRECTIVES": {
+        "default-src": ["'self'"],
+        # 'unsafe-inline' until the inline <script>/<style> blocks move into files
+        "script-src": ["'self'", "'unsafe-inline'", *_analytics],
+        "style-src": ["'self'", "'unsafe-inline'"],
+        "img-src": ["'self'", "data:", "https://res.cloudinary.com"],
+        "font-src": ["'self'", "data:"],
+        "connect-src": ["'self'", *_analytics],
+        "frame-src": ["https://www.youtube.com", "https://www.youtube-nocookie.com"],
+        "form-action": ["'self'", "https://accounts.google.com"],
+        "frame-ancestors": ["'none'"],
+        "base-uri": ["'self'"],
+        "object-src": ["'none'"],
+        "report-uri": ["/csp-report/"],
+    },
+}
+
 
 # -----------------------------------------------------------------------------
 # I18N / TZ
@@ -237,7 +317,7 @@ if os.getenv("CLOUDINARY_URL"):
             "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
         },
         "staticfiles": {
-            "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
         },
     }
 else:
@@ -246,7 +326,7 @@ else:
             "BACKEND": "django.core.files.storage.FileSystemStorage",
         },
         "staticfiles": {
-            "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
         },
     }
 
@@ -270,6 +350,8 @@ SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# Tool owners still see that visitors came from AMRx Hub, but not the full URL
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 
 SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
@@ -284,6 +366,26 @@ if not DEBUG:
     SECURE_SSL_REDIRECT = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    # Start low. Raise to 31536000 (one year) once HTTPS is confirmed working.
+    SECURE_HSTS_SECONDS = int(os.environ.get("SECURE_HSTS_SECONDS", "3600"))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_HSTS_PRELOAD = False
+
+
+# -----------------------------------------------------------------------------
+# Login attempt limits (django-axes)
+# -----------------------------------------------------------------------------
+# Lock an email + IP pair for 30 minutes after 5 failed logins. Covers the
+# site's login forms, allauth and the admin.
+AXES_FAILURE_LIMIT = 5
+AXES_COOLOFF_TIME = timedelta(minutes=30)
+AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
+AXES_USERNAME_FORM_FIELD = "email"
+# The admin login form names the field "username"; this reads either
+AXES_USERNAME_CALLABLE = "authentication.utils.axes_username"
+AXES_RESET_ON_SUCCESS = True
+AXES_CLIENT_IP_CALLABLE = "main.net.client_ip"  # trusts TRUSTED_PROXY_COUNT proxies
+AXES_LOCKOUT_CALLABLE = "main.errors.lockout"
 
 
 # -----------------------------------------------------------------------------
@@ -305,16 +407,12 @@ ANYMAIL = {
 
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "")
 EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "5"))
+# main/mail.py sends after the response, in a background thread
+SEND_EMAIL_IN_BACKGROUND = True
 
 # -----------------------------------------------------------------------------
-# Channels / Celery / Cache
+# Celery / Cache
 # -----------------------------------------------------------------------------
-CHANNEL_LAYERS = {
-    "default": {
-        "BACKEND": "channels.layers.InMemoryChannelLayer",
-    }
-}
-
 CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "memory://")
 CELERY_RESULT_BACKEND = os.environ.get("CELERY_RESULT_BACKEND", "cache")
 CELERY_CACHE_BACKEND = os.environ.get("CELERY_CACHE_BACKEND", "memory")
@@ -328,6 +426,15 @@ CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
     }
+}
+# Data every Gunicorn worker must see: rate limits and de-duplication.
+# The table is created by `python manage.py createcachetable`.
+CACHES["shared"] = {
+    "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+    "LOCATION": "amrx_shared_cache",
+    # The default (300) makes Django cull a third of the rows when full, which
+    # would drop today's click salt and live rate-limit counters.
+    "OPTIONS": {"MAX_ENTRIES": 100000},
 }
 
 
@@ -356,6 +463,11 @@ LOGGING = {
             "level": "DEBUG",
             "propagate": True,
         },
+        "csp": {
+            "handlers": ["console"],
+            "level": "WARNING",
+            "propagate": False,
+        },
     },
 }
 
@@ -383,6 +495,7 @@ if TESTING:
     }
     MEDIA_ROOT = Path(tempfile.gettempdir()) / "amrxhub-test-media"
     EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    SEND_EMAIL_IN_BACKGROUND = False  # so tests can read mail.outbox
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
     SECURE_SSL_REDIRECT = False
     SESSION_COOKIE_SECURE = False

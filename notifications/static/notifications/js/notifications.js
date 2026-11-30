@@ -6,7 +6,8 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Update notification count
     function updateNotificationCount() {
-        fetch('/notifications/count/')
+        if (!notificationCount) return;
+        fetch('/notifications/count/', { credentials: 'same-origin' })
             .then(response => response.json())
             .then(data => {
                 if (data.count > 0) {
@@ -117,7 +118,14 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Initialize
     updateNotificationCount();
-    
-    // Periodically update notification count (every 30 seconds)
-    setInterval(updateNotificationCount, 30000);
+
+    // Check every 2 minutes, only while the tab is visible, and once more as
+    // soon as a hidden tab becomes visible again.
+    const POLL_MS = 120000;
+    setInterval(function() {
+        if (document.visibilityState === 'visible') updateNotificationCount();
+    }, POLL_MS);
+    document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'visible') updateNotificationCount();
+    });
 });

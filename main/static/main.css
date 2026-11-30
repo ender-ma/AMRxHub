@@ -122,6 +122,11 @@ button {
     color: var(--dark);
 }
 
+.site-logo picture {
+    display: flex;
+    flex-shrink: 0;
+}
+
 .site-logo img {
     width: 46px;
     height: 46px;
@@ -611,6 +616,34 @@ button {
     border-radius: 20px;
 }
 
+/* Sponsored: a paid placement. Deliberately unlike the gold "Featured" pill:
+   dark, outlined, uppercase, and always followed by the sponsor's name. */
+.sponsored-badge {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    margin-bottom: 6px;
+    padding: 3px 9px;
+    border: 1px solid #334155;
+    border-radius: 4px;
+    background: #1e293b;
+    color: #f8fafc;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.list-card--sponsored {
+    border-color: #cbd5e1;
+    background: linear-gradient(180deg, #f8fafc 0%, var(--white) 60%);
+}
+
+.sponsored-section .section-heading a {
+    color: var(--primary-deep);
+    font-weight: 600;
+}
+
 .pill--gold {
     background: #fff7d6;
     color: #a16207;
@@ -1027,7 +1060,7 @@ a.list-card:hover,
 
 .footer-content {
     display: grid;
-    grid-template-columns: 2fr 1fr 1fr 1fr;
+    grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
     gap: 35px;
     max-width: var(--page-width);
     margin: 0 auto;
@@ -1185,7 +1218,7 @@ a.list-card:hover,
     }
 
     .footer-content {
-        grid-template-columns: 1fr 1fr 1fr;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
     .footer-brand {
