@@ -15,6 +15,7 @@ from django.core.mail import get_connection, send_mail
 from django.template.loader import render_to_string
 from django.utils.encoding import force_bytes, force_str
 from django.conf import settings
+from django.utils import timezone
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_encode, urlsafe_base64_decode
 from django.views.decorators.http import require_POST, require_safe
@@ -155,7 +156,9 @@ def register_user(request):
                 email=email,
                 password=password,
                 first_name=first_name,
-                last_name=last_name
+                last_name=last_name,
+                terms_version=settings.LEGAL_TERMS_VERSION,
+                terms_accepted_at=timezone.now(),
             )
         except Exception:
             logger.exception('Database error during user creation')

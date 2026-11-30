@@ -266,8 +266,16 @@
                 <a href="{% url 'help' %}#tutorials">Tutorials</a>
                 <a href="{% url 'documentation' %}">Documentation</a>
                 <a href="{% url 'about' %}#contact-us">Contact us</a>
-                <a href="{% url 'privacy_policy' %}">Privacy policy</a>
-                <a href="{% url 'authentication:terms' %}">Terms and conditions</a>
+            </div>
+
+            <div class="footer-column">
+                <h3>Legal</h3>
+                <a href="{% url 'privacy_policy' %}">Privacy Policy</a>
+                <a href="{% url 'authentication:terms' %}">Terms of Use</a>
+                <a href="{% url 'cookie_policy' %}">Cookie Policy</a>
+                <a href="#" data-cookie-settings>Cookie settings</a>
+                <a href="{% url 'sponsorship_policy' %}">Sponsorship policy</a>
+                <a href="{% url 'curation_policy' %}">Curation policy</a>
             </div>
 
             <div class="footer-column">
@@ -406,5 +414,6 @@
             });
         });
     </script>
+{% include "cookie_consent/dialog.html" %}
 </body>
 </html>

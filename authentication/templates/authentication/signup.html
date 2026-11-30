@@ -72,12 +72,8 @@
                     </ul>
                 </div>
                 
-                <div class="terms-container">
-                     <input type="checkbox" id="terms" required>
-                    <label for="terms">I agree to the <a href="{% url 'authentication:terms' %}">Terms and Conditions</a></label>
-                </div>
-
                 <button type="submit" class="btn" name="signup">Sign Up</button>
+                <p class="terms-notice">By creating an account you agree to the <a href="{% url 'authentication:terms' %}">Terms of Use</a> and acknowledge the <a href="{% url 'privacy_policy' %}">Privacy Policy</a>.</p>
             </form>
 
             <br>
@@ -93,7 +89,8 @@
                 </svg>
                 <span><b>Sign up with Google</b></span>
             </button>
-            </form> 
+            </form>
+            <p class="terms-notice">By creating an account you agree to the <a href="{% url 'authentication:terms' %}">Terms of Use</a> and acknowledge the <a href="{% url 'privacy_policy' %}">Privacy Policy</a>.</p> 
             
             <p class="auth-switch">Already have an account? <a href="{% url 'authentication:login' %}">Login</a></p>
         </div>
@@ -166,21 +163,20 @@
             display: block;
         }
 
-        .terms-container {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin: 10px 0 20px;
-            font-size: 14px;
-            color: #333;
+        .terms-notice {
+            margin: 10px 0 14px;
+            font-size: 13px;
+            line-height: 1.45;
+            color: #444;
+            text-align: center;
         }
 
-        .terms-container a {
+        .terms-notice a {
             color: #1a73e8;
             text-decoration: none;
         }
 
-        .terms-container a:hover {
+        .terms-notice a:hover {
             text-decoration: underline;
         }
 
@@ -333,5 +329,6 @@
             return emailRegex.test(email);
         }
     </script>
+{% include "cookie_consent/dialog.html" %}
 </body>
 </html>

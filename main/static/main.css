@@ -1027,7 +1027,7 @@ a.list-card:hover,
 
 .footer-content {
     display: grid;
-    grid-template-columns: 2fr 1fr 1fr 1fr;
+    grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
     gap: 35px;
     max-width: var(--page-width);
     margin: 0 auto;
@@ -1185,7 +1185,7 @@ a.list-card:hover,
     }
 
     .footer-content {
-        grid-template-columns: 1fr 1fr 1fr;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
     .footer-brand {

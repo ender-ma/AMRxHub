@@ -59,6 +59,8 @@ class CustomSocialAccountAdapter(DefaultSocialAccountAdapter):
         return user
 
     def save_user(self, request, sociallogin, form=None):
+        # Only called for new accounts: record the Terms accepted at sign-up
+        sociallogin.user.record_terms_acceptance()
         user = super().save_user(request, sociallogin, form)
 
         if sociallogin.account.provider == "google":

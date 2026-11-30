@@ -42,7 +42,7 @@ class AccountSettingsForm(forms.ModelForm):
         model = UserProfile
         fields = ['receive_research_updates', 'receive_email_notifications', 'profile_visibility']
         labels = {
-            'receive_research_updates': 'Receive Research Updates',
+            'receive_research_updates': 'Send me occasional research updates by email. You can unsubscribe at any time.',
             'receive_email_notifications': 'Receive Email Notifications',
             'profile_visibility': 'Profile Visibility',
         }

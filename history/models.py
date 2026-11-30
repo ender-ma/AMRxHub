@@ -1,4 +1,7 @@
+from datetime import timedelta
+
 from django.conf import settings
+from django.utils import timezone
 from django.db import models
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
@@ -19,6 +22,24 @@ class History(models.Model):
     class Meta:
         verbose_name_plural = "Histories"
         ordering = ['-viewed_on']
+
+# Views of the same object by the same user within this window update one row
+VIEW_DEDUPE_WINDOW = timedelta(minutes=60)
+
+
+def record_view(user, obj):
+    """Add obj to the user's history, or refresh the time of a view of the
+    same object in the last 60 minutes instead of adding a duplicate row."""
+    now = timezone.now()
+    ct = ContentType.objects.get_for_model(obj)
+    recent = History.objects.filter(
+        user=user, content_type=ct, object_id=obj.pk, viewed_on__gte=now - VIEW_DEDUPE_WINDOW,
+    ).order_by('-viewed_on').first()
+    if recent:
+        History.objects.filter(pk=recent.pk).update(viewed_on=now)
+        return recent
+    return History.objects.create(user=user, content_type=ct, object_id=obj.pk)
+
 
 def object_viewed_receiver(sender, instance, request, **kwargs):
     if request.user.is_authenticated:

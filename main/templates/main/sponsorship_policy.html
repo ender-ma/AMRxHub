@@ -1,0 +1,69 @@
+{% extends "legal_base.html" %}
+
+{% block heading %}Sponsorship and Advertising Policy{% endblock %}
+{% block title %}Sponsorship and Advertising Policy - AMRx Hub{% endblock %}
+{% block body_class %}policy-page{% endblock %}
+
+{% block content %}
+{% include "partials/policy_header.html" %}
+
+<div class="blog-content">
+<p>AMRx Hub accepts sponsorship to help keep the platform free for researchers. Sponsorship buys a clearly labelled placement and nothing else. It cannot buy a listing, an approval, a better description or a higher position in search.</p>
+<h2>1. What can be sponsored</h2>
+<div class="table-wrap"><table class="table">
+<thead>
+<tr>
+<th>Placement</th><th>Where it appears</th><th>How long</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>Sponsored tool (&quot;Tool of the Week&quot; or &quot;Tool of the Month&quot;)</td><td>A labelled slot on the Tools page and the home page</td><td>The agreed period, after which it ends automatically</td></tr>
+<tr>
+<td>Sponsored banner</td><td>The home-page banner area</td><td>The agreed period</td></tr>
+<tr>
+<td>Sponsored mention in an update email</td><td>Research-update emails, sent only to people who chose to receive them</td><td>One email per agreed mention</td></tr>
+</tbody>
+</table>
+</div>
+<h2>2. Who and what we accept</h2>
+<p>A sponsorship must be relevant to antimicrobial-resistance research, surveillance, education, diagnostics or stewardship. A sponsored tool must already meet our Curation and Listing Policy and be approved in the directory. Sponsorship cannot shorten or skip that review.</p>
+<p>We do not accept:</p>
+<ul>
+<li>promotion of prescription medicines, including antibiotics, to the public;</li>
+<li>claims about treatment, diagnosis or performance that the sponsor cannot support with evidence;</li>
+<li>products that lack the regulatory approval they need in Nigeria, such as NAFDAC approval where it applies;</li>
+<li>misleading claims, or comparisons with named competitors that we cannot verify;</li>
+<li>political or religious advertising, gambling, tobacco or alcohol;</li>
+<li>anything unlawful in Nigeria;</li>
+<li>creative material that contains tracking pixels, scripts or third-party cookies.</li>
+</ul>
+<h2>3. How sponsored content is shown</h2>
+<ul>
+<li>Every paid placement carries a visible &quot;Sponsored&quot; label and the sponsor's name, on desktop and mobile.</li>
+<li>&quot;Featured&quot; means an unpaid pick by our curators. It is labelled differently and is never sold.</li>
+<li>A sponsored tool appears in its sponsored slot. Its normal directory listing, search position and description are not changed.</li>
+<li>Sponsored placements end automatically on the agreed end date.</li>
+</ul>
+<h2>4. Editorial independence</h2>
+<p>Our curation team decides what is listed and how, independently of any sponsorship. Sponsors can request factual corrections to their listing through the same process as any developer. User flags about a sponsored tool are handled in the same way as any other flag. If a sponsored tool stops meeting our criteria, we may end the sponsorship early under the terms of the agreement.</p>
+<h2>5. Privacy</h2>
+<p>Sponsored placements are shown to every visitor alike. We never target them using personal data. They use no cookies or tracking, and we do not share personal data with sponsors.</p>
+<h2>6. What sponsors receive</h2>
+<p>At the end of each placement, sponsors receive a report with:</p>
+<ul>
+<li>how many times visitors opened the sponsored tool through AMRx Hub, counted by our anonymous tool counter with bots and repeat clicks within 10 minutes removed;</li>
+<li>daily unique visitors, added up across the period (one person who visits on five days counts five times, and the report says so);</li>
+<li>for comparison, the totals for the tool's category over the same period;</li>
+<li>an audience summary (countries and device types) drawn only from visitors who accepted analytics.</li>
+</ul>
+<p>Reports contain totals only, never personal data.</p>
+<h2>7. Sponsors' responsibilities</h2>
+<p>Sponsors must make sure their material is accurate and lawful, and that they hold the rights to every logo, image and claim they supply. They must also obtain any regulatory approval their advertisement needs, including vetting by the Advertising Regulatory Council of Nigeria (ARCON) where it applies. The sponsorship agreement sets out the sponsor's responsibility if their material causes a claim.</p>
+<h2>8. Conflicts of interest</h2>
+<p>If a listed or sponsored tool is developed by {{ LEGAL_ENTITY_NAME }} or one of its partners, the listing says so.</p>
+<h2>9. Agreements and payment</h2>
+<p>Each sponsorship has a written agreement setting out the price, dates, placement and report. We may decline any sponsorship. If we end a placement early for a reason that is not the sponsor's fault, we refund the unused part.</p>
+<h2>10. Contact</h2>
+<p>To enquire about sponsorship, email <a href="mailto:{{ CONTACT_EMAIL }}">{{ CONTACT_EMAIL }}</a> with the subject &quot;Sponsorship&quot;.</p>
+</div>
+{% endblock %}

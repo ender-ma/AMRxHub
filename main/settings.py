@@ -81,6 +81,7 @@ INSTALLED_APPS = [
     "notifications",
     "history",
     "resources",
+    "cookie_consent",
     "allauth",
     "allauth.account",
     "allauth.socialaccount",
@@ -140,6 +141,8 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "main.context_processors.legal",
+                "cookie_consent.context_processors.consent",
             ],
         },
     },
@@ -231,6 +234,29 @@ SOCIALACCOUNT_LOGIN_ON_GET = False  # the Google buttons POST, with a CSRF token
 SOCIALACCOUNT_ADAPTER = "authentication.adapters.CustomSocialAccountAdapter"
 
 TOOL_FLAG_EMAIL = os.environ.get("TOOL_FLAG_EMAIL", "")
+
+
+# -----------------------------------------------------------------------------
+# Legal pages, consent and analytics
+# -----------------------------------------------------------------------------
+# Version of the Terms a user accepts at sign-up (stored on the user)
+LEGAL_TERMS_VERSION = "0.6"
+# Changing this shows the cookie dialog again to everyone
+COOKIE_POLICY_VERSION = "1.0"
+
+LEGAL_ENTITY_NAME = os.environ.get("LEGAL_ENTITY_NAME", "").strip() or "Helix Biogen Institute"
+LEGAL_ADDRESS = os.environ.get("LEGAL_ADDRESS", "").strip()  # street part; "Ogbomoso, ..." is always shown
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "").strip() or "amrtool344@gmail.com"
+HOSTING_REGION = os.environ.get("HOSTING_REGION", "").strip()
+DATABASE_REGION = os.environ.get("DATABASE_REGION", "").strip()
+ANALYTICS_REGION = os.environ.get("ANALYTICS_REGION", "").strip()
+LEGAL_LAST_UPDATED = os.environ.get("LEGAL_LAST_UPDATED", "").strip()
+
+# Umami analytics (free Umami Cloud plan, no API key) loads only after a
+# visitor accepts analytics. Unset uses AMRx Hub's site; set either variable to
+# an empty value to turn analytics off and show the essential-cookies-only notice.
+UMAMI_WEBSITE_ID = os.environ.get("UMAMI_WEBSITE_ID", "b75272af-3a89-407e-a48a-e776fa875521").strip()
+UMAMI_SCRIPT_URL = os.environ.get("UMAMI_SCRIPT_URL", "https://cloud.umami.is/script.js").strip()
 
 # -----------------------------------------------------------------------------
 # I18N / TZ
@@ -373,6 +399,9 @@ CACHES = {
 CACHES["shared"] = {
     "BACKEND": "django.core.cache.backends.db.DatabaseCache",
     "LOCATION": "amrx_shared_cache",
+    # The default (300) makes Django cull a third of the rows when full, which
+    # would drop today's click salt and live rate-limit counters.
+    "OPTIONS": {"MAX_ENTRIES": 100000},
 }
 
 

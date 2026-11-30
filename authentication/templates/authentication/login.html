@@ -63,7 +63,8 @@
                 </svg>
                 <span><b>Sign in with Google</b></span>
             </button>
-            </form> 
+            </form>
+            <p class="terms-notice">New to AMRx Hub? By creating an account you agree to the <a href="{% url 'authentication:terms' %}">Terms of Use</a> and acknowledge the <a href="{% url 'privacy_policy' %}">Privacy Policy</a>.</p> 
             
             <p class="auth-switch">
                 <a href="{% url 'authentication:password_reset' %}">Forgot your Password?</a>
@@ -84,6 +85,23 @@
         .auth-box form p {
             margin-bottom: 15px;
         }
+        .terms-notice {
+            margin: 10px 0 14px;
+            font-size: 13px;
+            line-height: 1.45;
+            color: #444;
+            text-align: center;
+        }
+
+        .terms-notice a {
+            color: #1a73e8;
+            text-decoration: none;
+        }
+
+        .terms-notice a:hover {
+            text-decoration: underline;
+        }
+
         /* Enhanced Google Button */
         .google-btn {
             display: flex;
@@ -174,5 +192,6 @@
             background-color: #0056b3;
         }
     </style>
+{% include "cookie_consent/dialog.html" %}
 </body>
 </html>

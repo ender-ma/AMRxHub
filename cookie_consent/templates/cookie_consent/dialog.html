@@ -1,0 +1,75 @@
+{% load static %}
+{% comment %}
+Cookie consent dialog. Include once per page, just before </body>.
+consent.js shows it when the amrx_consent cookie is missing or out of date,
+and injects the Umami script only after the visitor accepts analytics. The
+Umami <script> tag never appears in this server-rendered HTML.
+{% endcomment %}
+<link rel="stylesheet" href="{% static 'cookie_consent/consent.css' %}">
+<div id="amrx-consent" class="amrx-consent" hidden
+     data-endpoint="{% url 'cookie_consent:record' %}"
+     data-version="{{ COOKIE_POLICY_VERSION }}"
+     data-mode="{% if ANALYTICS_ENABLED %}choice{% else %}info{% endif %}"
+     {% if ANALYTICS_ENABLED %}data-analytics-src="{{ UMAMI_SCRIPT_URL }}" data-analytics-id="{{ UMAMI_WEBSITE_ID }}"{% endif %}>
+    <div class="amrx-consent__backdrop"></div>
+    <div class="amrx-consent__box" role="dialog" aria-modal="true" aria-labelledby="amrx-consent-title" aria-describedby="amrx-consent-text">
+        {% csrf_token %}
+        <button type="button" class="amrx-consent__close" data-consent-close aria-label="Close without choosing">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+
+        <div class="amrx-consent__head">
+            <span class="amrx-consent__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M21.6 11.2a3.2 3.2 0 0 1-3.9-3.9 3.2 3.2 0 0 1-3.9-3.9A9.6 9.6 0 1 0 21.6 11.2zM8 9.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm-.5 6a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0zm6 3a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm1.5-6a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>
+            </span>
+            <h2 id="amrx-consent-title" class="amrx-consent__title">{% if ANALYTICS_ENABLED %}We value your privacy{% else %}Cookies on AMRx Hub{% endif %}</h2>
+        </div>
+
+        {% if ANALYTICS_ENABLED %}
+        <p id="amrx-consent-text" class="amrx-consent__text">
+            We use essential cookies to keep AMRx Hub secure and keep you signed in.
+            With your permission, we'd also like to use privacy-friendly analytics to
+            understand how the site is used. Analytics stays off unless you accept it.
+        </p>
+
+        <div class="amrx-consent__options" data-consent-options hidden>
+            <div class="amrx-consent__option">
+                <div class="amrx-consent__option-text">
+                    <span class="amrx-consent__option-name" id="amrx-consent-necessary-label">Strictly necessary</span>
+                    <span class="amrx-consent__option-desc">Sign-in, security and remembering your cookie choice. The site can't work without these.</span>
+                </div>
+                <span class="amrx-consent__always">Always on</span>
+            </div>
+            <div class="amrx-consent__option">
+                <label class="amrx-consent__option-text" for="amrx-consent-analytics">
+                    <span class="amrx-consent__option-name">Analytics</span>
+                    <span class="amrx-consent__option-desc">Counts page visits, the site you came from, browser, device and country. Stores nothing on your device.</span>
+                </label>
+                <span class="amrx-consent__switch">
+                    <input type="checkbox" id="amrx-consent-analytics" role="switch" data-consent-analytics>
+                    <span class="amrx-consent__slider" aria-hidden="true"></span>
+                </span>
+            </div>
+            <button type="button" class="amrx-consent__btn amrx-consent__btn--wide" data-consent-save>Save my choices</button>
+        </div>
+
+        <div class="amrx-consent__actions" data-consent-actions>
+            <button type="button" class="amrx-consent__btn" data-consent-accept>Accept all</button>
+            <button type="button" class="amrx-consent__btn" data-consent-reject>Reject optional</button>
+            <button type="button" class="amrx-consent__btn" data-consent-customise aria-expanded="false">Customise</button>
+        </div>
+        {% else %}
+        <p id="amrx-consent-text" class="amrx-consent__text">AMRx Hub uses only essential cookies.</p>
+        <div class="amrx-consent__actions amrx-consent__actions--single">
+            <button type="button" class="amrx-consent__btn" data-consent-acknowledge>OK</button>
+        </div>
+        {% endif %}
+
+        <p class="amrx-consent__links">
+            Read our <a href="{% url 'cookie_policy' %}">Cookie Policy</a>
+            and <a href="{% url 'privacy_policy' %}">Privacy Policy</a>.
+            You can change your choice at any time from <strong>Cookie settings</strong> in the footer.
+        </p>
+    </div>
+</div>
+<script src="{% static 'cookie_consent/consent.js' %}" defer></script>

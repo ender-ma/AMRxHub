@@ -1,0 +1,58 @@
+{% extends "legal_base.html" %}
+
+{% block heading %}Curation and Listing Policy{% endblock %}
+{% block title %}Curation and Listing Policy - AMRx Hub{% endblock %}
+{% block body_class %}policy-page{% endblock %}
+
+{% block content %}
+{% include "partials/policy_header.html" %}
+
+<div class="blog-content">
+<p>Every tool and resource on AMRx Hub is chosen and checked by our curation team against the criteria below. This is the public summary of our internal Curation Policy (v0.1.0). It also explains how developers can ask for changes and how we handle reports.</p>
+<h2>1. What we list</h2>
+<p><strong>Tools</strong> are interactive applications that let you analyse AMR data without writing code. You provide an input, run a process and receive a result. Each tool must either target a priority pathogen or be a general-use AMR application. Our priority pathogens are currently the ESKAPE group and <em>Mycobacterium tuberculosis</em>.</p>
+<p><strong>Resources</strong> support AMR research, education or practice. They must be reachable through a working link or a downloadable file. They fall into six areas:</p>
+<ul>
+<li>AMR knowledge and publications</li>
+<li>surveillance and AMR data</li>
+<li>One Health and sector resources</li>
+<li>guidelines, policies and stewardship</li>
+<li>laboratory protocols and training</li>
+<li>environmental AMR and antimicrobial pollution</li>
+</ul>
+<h2>2. What we do not list</h2>
+<ul>
+<li>Analysis tools that need programming knowledge to use. These may still appear as resources where they are useful.</li>
+<li>Material with no main application or relevance to antimicrobial resistance.</li>
+<li>Anything unlawful, unsafe, or that infringes someone else's rights.</li>
+</ul>
+<h2>3. How a listing is reviewed</h2>
+<ol>
+<li>A curator checks the item against these criteria and records its details: name, description, link, institution, version, authors, licence, category and type.</li>
+<li>The item is marked Pending Review, Approved or Rejected. A rejection records the reason.</li>
+<li>Only items that are both Approved and Active appear on public pages and in search.</li>
+</ol>
+<h2>4. Featured and Sponsored</h2>
+<p>A <strong>Featured</strong> label marks an unpaid pick by our curators. A <strong>Sponsored</strong> label marks a paid placement under our Sponsorship and Advertising Policy. Payment never affects whether an item is listed, how it is described or where it appears in search.</p>
+<h2>5. Suggesting a tool or resource</h2>
+<p>Email <a href="mailto:{{ CONTACT_EMAIL }}">{{ CONTACT_EMAIL }}</a> with the subject &quot;Suggest a tool&quot; or &quot;Suggest a resource&quot;, and include a link and a short description. We review suggestions in the order they arrive.</p>
+<h2>6. Corrections and removal requests</h2>
+<p>If you develop or own a listed resource, email us with the subject &quot;Listing request&quot;. We may ask you to confirm that you represent the resource. We will:</p>
+<ul>
+<li>correct factual errors in a listing;</li>
+<li>update the link, version, authors or licence when you tell us they have changed;</li>
+<li>remove the listing if you ask us to.</li>
+</ul>
+<p>We aim to act within 10 working days.</p>
+<h2>7. Broken links and retired resources</h2>
+<p>We check listings regularly. If a link stays broken or a tool stays unavailable for 30 days, we hide the listing until it works again. We remove resources that have been permanently retired.</p>
+<h2>8. Reports from users</h2>
+<p>Signed-in users can flag a tool that seems wrong, broken or out of scope. A curator reviews each flag, aims to respond within 10 working days and replies to the person who sent it.</p>
+<h2>9. Changes to our categories</h2>
+<p>Our categories form a maintained system, not a fixed list. We may merge, split or add categories as the AMR landscape changes, for example when a new priority pathogen is adopted. Each change is recorded as a new taxonomy version, so earlier classifications remain traceable.</p>
+<h2>10. No endorsement</h2>
+<p>Listing a resource means it meets our criteria. It does not mean we endorse it or guarantee its results.</p>
+<h2>11. Contact</h2>
+<p>Curation questions: <a href="mailto:{{ CONTACT_EMAIL }}">{{ CONTACT_EMAIL }}</a></p>
+</div>
+{% endblock %}

@@ -35,8 +35,8 @@ class ToolClickTrackingTests(TestCase):
         response = self.click()
         self.assertEqual(response.status_code, 302)
         click = ToolClick.objects.get()
-        self.assertIsNone(click.user)
-        self.assertIsNone(click.ip_address)
+        field_names = {f.name for f in ToolClick._meta.get_fields()}
+        self.assertFalse({'user', 'ip_address'} & field_names)
         self.assertEqual(len(click.visitor_hash), 64)
         self.tool.refresh_from_db()
         self.assertEqual(self.tool.click_count, 1)

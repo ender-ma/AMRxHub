@@ -37,6 +37,15 @@ def privacy_policy(request):
     Render the privacy policy page for authenticated users.
     """
     return render(request, 'main/privacy_policy.html')
+
+def cookie_policy(request):
+    return render(request, 'main/cookie_policy.html')
+
+def sponsorship_policy(request):
+    return render(request, 'main/sponsorship_policy.html')
+
+def curation_policy(request):
+    return render(request, 'main/curation_policy.html')
 
 def glossary(request):
     """

@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from .forms import PersonalInfoForm, ResearchInfoForm, AccountSettingsForm
 from .models import UserProfile, ResearchInterest
-from django.contrib.auth import get_user_model, update_session_auth_hash
+from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import PasswordChangeForm
 import logging
 
@@ -102,42 +102,5 @@ def update_account_settings(request):
             for field, errors in form.errors.items():
                 for error in errors:
                     messages.error(request, f"{field}: {error}")
-    
-    return redirect('profil:profile')
-
-@login_required
-def change_password(request):
-    """Handle password changes"""
-    if request.method == 'POST':
-        form = PasswordChangeForm(request.user, request.POST)
-        
-        if form.is_valid():
-            user = form.save()
-            update_session_auth_hash(request, user)  # Keep user logged in
-            messages.success(request, 'Your password was successfully updated!')
-        else:
-            for field, errors in form.errors.items():
-                for error in errors:
-                    messages.error(request, f"{field}: {error}")
-    
-    return redirect('profil:profile')
-
-@login_required
-def delete_account(request):
-    """Handle account deletion with email verification"""
-    if request.method == 'POST':
-        # This would normally include email verification
-        # For now, just display a message
-        messages.warning(request, 'Account deletion requires email verification. This feature is coming soon.')
-    
-    return redirect('profil:profile')
-
-@login_required
-def transfer_account(request):
-    """Handle account transfer with email verification"""
-    if request.method == 'POST':
-        # This would normally include email verification
-        # For now, just display a message
-        messages.warning(request, 'Account transfer requires email verification. This feature is coming soon.')
     
     return redirect('profil:profile')

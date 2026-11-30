@@ -27,7 +27,7 @@
 {% block content %}
 <div class="tc-stats">
   <h2>Tool usage</h2>
-  <p class="tc-note">Clicks are anonymous: no user account or IP address is stored. Bots and repeat clicks by the same visitor within 10 minutes are not counted. Visitors are counted per day.</p>
+  <p class="tc-note">No IP address or account is stored. Unique visitors are counted with a random daily value that is destroyed after a day. Bots and repeat clicks by the same visitor within 10 minutes are not counted. Visitors are counted per day.</p>
 
   <div class="tc-cards">
     {% for p in stats.periods %}

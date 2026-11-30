@@ -1,99 +1,69 @@
-﻿{% extends "legal_base.html" %}
+{% extends "legal_base.html" %}
 
 {% block heading %}Terms of Use{% endblock %}
 {% block title %}Terms of Use - AMRx Hub{% endblock %}
-{% block body_class %}terms-policy-page{% endblock %}
+{% block body_class %}policy-page{% endblock %}
 
 {% block content %}
-<div class="terms-policy">
-<div class="policy-header">
-    <span class="logo">AMR<span class="logo-x">x</span> Hub</span>
-    <div class="blog-meta">
-        Last updated: November 11, 2026.<br>
-        Data controller: <b>AMRx Hub</b>
-        <hr style="border: 1px solid #333; width: 100%; margin: 10px 0;">
-    </div>
-</div>
+{% include "partials/policy_header.html" %}
 
 <div class="blog-content">
-<p>These Terms of Use (“Terms”) govern access to and use of the AMRx Hub website, web application, content, and related services (collectively, the “Platform”). By accessing or using the Platform, you agree to these Terms and the AMRx Hub Privacy &amp; Data Protection Policy and Cookie Policy, as applicable. If you do not agree, do not use the Platform.</p>
-<h2 class="mt-4 mb-3">1. Definitions</h2>
-<p>“AMRx Hub”, “we”, “us”, or “our” means the person, organisation, or legal entity that operates AMRx Hub.</p>
-<p>“Platform” means the AMRx Hub website, web application, pages, directory, account features, and related services.</p>
-<p>“User” or “you” means a person or entity accessing or using the Platform.</p>
-<p>“Content” means information, text, images, links, metadata, documents, videos, software references, and other material made available through the Platform.</p>
-<p>“Third-party resources” means external websites, databases, software, publications, repositories, videos, services, or other resources linked or referenced by AMRx Hub.</p>
-<h2 class="mt-4 mb-3">2. Platform Purpose</h2>
-<p>AMRx Hub is a curated discovery and directory platform for antimicrobial-resistance resources. It organises and presents information about resources such as databases, software tools, publications, educational materials, surveillance resources, PDFs, videos, and related scientific resources.</p>
-<p>Unless a specific feature expressly states otherwise, AMRx Hub does not operate the third-party AMR tools or external resources to which it links. AMRx Hub is not a substitute for a scientific database owner, software developer, publisher, healthcare professional, legal adviser, or other qualified professional.</p>
-<h2 class="mt-4 mb-3">3. Acceptance and Changes</h2>
-<p>By accessing, registering for, or using the Platform, you agree to these Terms. We may update these Terms from time to time. Material changes will be communicated by an appropriate notice where required. The updated Terms will state a new effective date. Continued use after the effective date may constitute acceptance where legally effective.</p>
-<h2 class="mt-4 mb-3">4. Eligibility</h2>
-<p>You must meet the minimum age and legal capacity requirements applicable to your use of the Platform. AMRx Hub currently requires users creating an account to be at least 18 years old. If you use the Platform on behalf of an organisation, you represent that you have authority to act for that organisation.</p>
-<h2 class="mt-4 mb-3">5. Accounts, Verification and Security</h2>
-<p>Provide accurate and current information when creating an account.</p>
-<p>Complete email verification where required.</p>
-<p>Keep authentication credentials confidential and use reasonable measures to protect your account.</p>
-<p>Notify AMRx Hub promptly if you believe your account has been compromised or used without authorisation.</p>
-<p>Do not create accounts for impersonation, fraud, abuse, or unlawful purposes.</p>
-<p>We may suspend or terminate an account where reasonably necessary for security, legal compliance, violation of these Terms, abuse of the Platform, or operational reasons, subject to applicable law.</p>
-<h2 class="mt-4 mb-3">6. Permitted Use</h2>
-<p>Subject to these Terms, you may access and use the Platform for lawful research, educational, informational, and other legitimate purposes. AMRx Hub does not grant you ownership of the Platform or its intellectual property.</p>
-<p>Any licence to software, publications, datasets, images, videos, or other third-party resources is governed by the licence or terms applicable to that third-party resource.</p>
-<h2 class="mt-4 mb-3">7. Acceptable Use and Prohibited Conduct</h2>
-<p>Use the Platform in violation of applicable law or third-party rights.</p>
-<p>Attempt unauthorised access to the Platform, infrastructure, accounts, or systems.</p>
-<p>Introduce malware, malicious code, or other material intended to disrupt or compromise the Platform.</p>
-<p>Interfere with Platform security, availability, or normal operation.</p>
-<p>Use the Platform to harvest or misuse another person&#x27;s personal data without a lawful basis.</p>
-<p>Impersonate another person or organisation or provide materially false account information.</p>
-<p>Use automated methods in a manner that unreasonably burdens, disrupts, circumvents, or abuses the Platform or its controls.</p>
-<p>Infringe copyright, trademark, privacy, confidentiality, or other rights.</p>
-<p>Use the Platform for unlawful, fraudulent, abusive, or harmful purposes.</p>
-<h2 class="mt-4 mb-3">8. User-Generated Content</h2>
-<p>At the time of publication of these Terms, AMRx Hub does not generally enable public user uploads or community contributions unless a specific feature states otherwise.</p>
-<p>If AMRx Hub later introduces user-generated content, the applicable feature terms or an updated version of these Terms will specify the submission rules, moderation rights, licences, privacy implications, and other requirements before or when the feature becomes available. Users must not assume that a future feature is governed by provisions that have not yet been published.</p>
-<h2 class="mt-4 mb-3">9. Intellectual Property</h2>
-<p>AMRx Hub&#x27;s original software, branding, interface, original editorial material, taxonomy, metadata structures, documentation, and other materials owned by AMRx Hub are protected by applicable intellectual-property laws and are used subject to any applicable open-source or other licence.</p>
-<p>Third-party resources remain owned by their respective owners. Their use is subject to the licences, terms, copyright notices, and other restrictions imposed by those owners.</p>
-<p>Nothing in these Terms transfers ownership of third-party material to AMRx Hub or grants users rights beyond those available under the applicable licence.</p>
-<h2 class="mt-4 mb-3">10. Scientific, Medical and Professional Disclaimer</h2>
-<p>AMRx Hub provides scientific and educational information and resource-discovery functionality. Content on the Platform is not medical, clinical, legal, financial, or other professional advice and should not be relied upon as a substitute for advice from an appropriately qualified professional.</p>
-<p>AMRx Hub does not diagnose disease, prescribe treatment, determine antimicrobial therapy, or guarantee the scientific, clinical, legal, or operational suitability of any third-party resource. Users are responsible for independently evaluating information and following applicable professional, institutional, regulatory, and safety requirements.</p>
-<h2 class="mt-4 mb-3">11. Third-Party Resources and External Links</h2>
-<p>AMRx Hub may link to or describe third-party databases, software, repositories, journals, websites, videos, documents, and services. Such links are provided for discovery and convenience and do not necessarily constitute endorsement.</p>
-<p>AMRx Hub does not control third-party resources and cannot guarantee their accuracy, availability, security, legality, licensing status, or continued operation. Your use of a third-party resource is governed by that third party&#x27;s own terms and policies.</p>
-<h2 class="mt-4 mb-3">12. Privacy and Data Protection</h2>
-<p>Processing of personal data through the Platform is described in the AMRx Hub Privacy &amp; Data Protection Policy. The Cookie Policy describes cookies and similar technologies.</p>
-<p>Users must not submit identifiable patient records, clinical records, or other sensitive health information through a feature that has not been expressly enabled for such information. If AMRx Hub introduces a feature intended to handle such information, it will publish appropriate requirements and safeguards before or when the feature becomes available.</p>
-<h2 class="mt-4 mb-3">13. Availability, Accuracy and Changes to Resources</h2>
-<p>AMRx Hub may add, modify, classify, update, remove, or discontinue resources and Platform features. We do not guarantee that every listing is complete, current, error-free, or continuously available. We may correct metadata or remove broken, obsolete, unsafe, infringing, or otherwise unsuitable resources.</p>
-<p>Users should verify important scientific information against authoritative primary sources and the current materials provided by the relevant resource owner.</p>
-<h2 class="mt-4 mb-3">14. Disclaimer of Warranties</h2>
-<p>To the maximum extent permitted by applicable law, the Platform is provided on an “as available” and “as is” basis. AMRx Hub does not warrant that the Platform or third-party resources will be uninterrupted, error-free, secure, complete, or suitable for a particular purpose. Nothing in these Terms excludes or limits a right, remedy, or liability that cannot lawfully be excluded or limited.</p>
-<h2 class="mt-4 mb-3">15. Limitation of Liability</h2>
-<p>To the maximum extent permitted by applicable law, AMRx Hub will not be liable for indirect, incidental, special, consequential, or punitive losses arising from or connected with use of the Platform or third-party resources. Nothing in these Terms excludes or limits liability where doing so would be unlawful, including any liability that applicable Nigerian law does not permit a party to exclude or limit.</p>
-<p>Any monetary liability cap, if adopted, should be reviewed against the final legal structure of AMRx Hub, applicable Nigerian consumer and contract law, and the nature of the users and services before publication. The previous fixed six-month-payment cap has therefore been removed from this draft rather than treated as automatically lawful.</p>
-<h2 class="mt-4 mb-3">16. Indemnification</h2>
-<p>To the extent permitted by applicable law, you agree to be responsible for losses, claims, liabilities, and reasonable costs arising from your unlawful use of the Platform, material breach of these Terms, or infringement of third-party rights caused by your conduct. This provision does not require you to indemnify AMRx Hub for losses caused by AMRx Hub&#x27;s own unlawful conduct.</p>
-<h2 class="mt-4 mb-3">17. Advertising, Sponsorship and Future Paid Features</h2>
-<p>AMRx Hub is currently intended to provide its core directory/discovery service without requiring payment from ordinary users. We may introduce advertising, sponsorships, premium services, or other monetisation in the future. Where applicable, sponsored content will be identified and any required privacy, cookie, pricing, subscription, or consumer notices will be provided.</p>
-<p>Future paid services may be subject to additional terms, pricing, refund, subscription, or cancellation policies that will be presented before purchase.</p>
-<h2 class="mt-4 mb-3">18. Suspension and Termination</h2>
-<p>You may stop using the Platform and request account deletion through available account controls or by contacting AMRx Hub. We may suspend or terminate access where reasonably necessary because of a breach of these Terms, unlawful activity, security concerns, abuse, legal requirements, or operational reasons, subject to applicable law.</p>
-<p>Termination does not automatically extinguish rights or obligations that by their nature should continue, including intellectual-property protections, applicable disclaimers, dispute provisions, or obligations arising from conduct before termination.</p>
-<h2 class="mt-4 mb-3">19. Dispute Resolution and Governing Law</h2>
-<p>These Terms are governed by the laws of the Federal Republic of Nigeria, subject to any mandatory legal rights or rules that apply to a particular user or transaction.</p>
-<p>The parties should first attempt in good faith to resolve disputes informally. If a dispute cannot be resolved informally, either party may seek remedies available under applicable law in a court of competent jurisdiction in Nigeria, subject to any mandatory jurisdictional rules.</p>
-<h2 class="mt-4 mb-3">20. Severability</h2>
-<p>If a provision of these Terms is found to be invalid or unenforceable, the remaining provisions will remain effective to the extent permitted by law.</p>
-<h2 class="mt-4 mb-3">21. Entire Agreement</h2>
-<p>These Terms, together with the Privacy &amp; Data Protection Policy, Cookie Policy, and any other documents expressly incorporated by reference, constitute the agreement governing your use of the Platform, subject to any additional terms presented for specific services or features.</p>
-<h2 class="mt-4 mb-3">22. Contact</h2>
-<p>For questions concerning these Terms, legal notices, or Platform use, contact: amrtool344@gmail.com</p>
-<h2 class="mt-4 mb-3">23. Publication and Legal Review Note</h2>
-<p>Before publication, AMRx Hub should confirm the legal identity of the operator, the correct notice/contact details, the actual services and features offered, applicable consumer-law requirements, and any required regulatory registrations or compliance obligations. This document is a platform draft and should receive professional legal review before being represented as AMRx Hub&#x27;s final legally reviewed Terms.</p>
-</div>
+<p>These Terms govern your use of AMRx Hub. By using the site you accept them, together with our Privacy and Data Protection Policy, Cookie Policy, Sponsorship and Advertising Policy, and Curation and Listing Policy. If you do not accept them, please do not use AMRx Hub.</p>
+<h2>1. Who we are</h2>
+<p>AMRx Hub (amrxhub.helixbiogeninstitute.org) is operated by {{ LEGAL_ENTITY_NAME }}, {% if LEGAL_ADDRESS %}{{ LEGAL_ADDRESS }}, {% endif %}Ogbomoso, Oyo State, Nigeria (&quot;we&quot;, &quot;us&quot;). &quot;You&quot; means anyone who uses AMRx Hub, with or without an account.</p>
+<h2>2. What AMRx Hub is</h2>
+<p>AMRx Hub is a curated directory that helps people find antimicrobial-resistance (AMR) tools, databases, publications, training materials and other resources. We describe resources and link to them. We do not run the external tools and databases we list, unless a page clearly says otherwise.</p>
+<h2>3. Who can use it</h2>
+<p>Anyone may browse AMRx Hub. You must be 18 or older to create an account. If you use AMRx Hub on behalf of an organisation, you confirm that you are allowed to act for it.</p>
+<h2>4. Your account</h2>
+<ul>
+<li>Give accurate details when you register, and keep them up to date.</li>
+<li>Verify your email address when we ask you to.</li>
+<li>Keep your password private. If you sign in with Google, keep your Google account secure.</li>
+<li>Tell us straight away at <a href="mailto:{{ CONTACT_EMAIL }}">{{ CONTACT_EMAIL }}</a> if you think someone else has used your account.</li>
+<li>You can delete your account at any time from your profile.</li>
+</ul>
+<h2>5. Using AMRx Hub</h2>
+<p>You may use AMRx Hub for lawful research, education, professional and personal purposes. <strong>You must not:</strong></p>
+<ul>
+<li>break the law or anyone else's rights while using the site;</li>
+<li>try to get into accounts, systems or data you are not authorised to access;</li>
+<li>probe, scan or test the site's security without our written permission;</li>
+<li>upload or send malware, or interfere with how the site works;</li>
+<li>scrape the site in a way that overloads it or gets around our limits;</li>
+<li>artificially inflate tool or click statistics, for example with scripts or repeated automated visits;</li>
+<li>impersonate anyone or give false information;</li>
+<li>send false or abusive tool-flag reports;</li>
+<li>collect other users' personal data.</li>
+</ul>
+<p>We welcome good-faith security reports at <a href="mailto:{{ CONTACT_EMAIL }}">{{ CONTACT_EMAIL }}</a>.</p>
+<h2>6. Flagging a tool</h2>
+<p>If you flag a tool, your report and email address go to our curation team so we can check it and reply to you. Please flag only real problems, such as a broken link, wrong information or a tool that no longer fits our criteria. Our <em>Curation and Listing Policy</em> explains what happens next.</p>
+<h2>7. Listings and accuracy</h2>
+<p>We choose, describe and classify listings under our <em>Curation and Listing Policy</em>. We work to keep them accurate, but resources change outside our control. We do not promise that every listing is complete, current or available. Always check important information against the original source. We may correct, reclassify, suspend or remove any listing.</p>
+<h2>8. Sponsored content</h2>
+<p>Some placements on AMRx Hub are paid for. Each one is clearly labelled &quot;Sponsored&quot;. Paying cannot buy a listing, an approval, a better description or a higher position in search. Our Sponsorship and Advertising Policy sets out the rules.</p>
+<h2>9. Intellectual property</h2>
+<p>The AMRx Hub source code is open source under the Apache License 2.0, as stated in our public repository. The AMRx Hub and {{ LEGAL_ENTITY_NAME }} names and logos are not covered by that licence and may not be used without our permission. Our descriptions, taxonomy and other original content belong to {{ LEGAL_ENTITY_NAME }} unless stated otherwise. Listed tools and resources belong to their owners and are governed by their own licences.</p>
+<h2>10. Scientific and medical disclaimer</h2>
+<p>AMRx Hub provides scientific and educational information. It is not medical, clinical, legal or other professional advice. It does not diagnose disease, choose treatment or recommend antimicrobial therapy. Please do not submit patient records or other health information anywhere on the platform.</p>
+<h2>11. Other websites</h2>
+<p>Listing or linking to a resource does not mean we endorse it, unless we say so. We do not control external websites and are not responsible for their content, security, availability or licensing. Their own terms and privacy policies apply when you use them.</p>
+<h2>12. Availability</h2>
+<p>We aim to keep AMRx Hub available and working, but we provide it &quot;as is&quot; and &quot;as available&quot;. We may change, pause or withdraw features, for example for maintenance or security. Nothing in these Terms limits any right you have that the law does not allow us to limit.</p>
+<h2>13. Our liability</h2>
+<p>As far as Nigerian law allows, we are not liable for indirect or consequential loss arising from your use of AMRx Hub or of any external resource. We do not exclude liability for anything the law does not allow us to exclude, such as liability for fraud.</p>
+<h2>14. Your responsibility</h2>
+<p>If your unlawful use of AMRx Hub, or your breach of these Terms, causes a claim against us, you are responsible for the reasonable losses and costs that result. This does not apply to losses caused by our own wrongdoing.</p>
+<h2>15. Suspension and closing accounts</h2>
+<p>We may suspend or close an account that breaks these Terms or puts other users or the platform at risk. Where it is safe and lawful, we will tell you why. You may stop using AMRx Hub and delete your account at any time.</p>
+<h2>16. Changes to these Terms</h2>
+<p>When we change these Terms, we update the version and date at the top. For significant changes, we will tell signed-in users with a notice on the site before the change takes effect. If you keep using AMRx Hub after that date, the new Terms apply.</p>
+<h2>17. Law and disputes</h2>
+<p>These Terms are governed by the laws of the Federal Republic of Nigeria. If a dispute arises, please contact us first so we can try to resolve it informally. If that fails, the courts of Nigeria have jurisdiction, subject to any mandatory rules that protect you.</p>
+<h2>18. General</h2>
+<p>If a court finds any part of these Terms unenforceable, the rest still applies. These Terms and the policies they mention are the whole agreement between you and us about using AMRx Hub.</p>
+<h2>19. Contact</h2>
+<p>{{ LEGAL_ENTITY_NAME }} (AMRx Hub), {% if LEGAL_ADDRESS %}{{ LEGAL_ADDRESS }}, {% endif %}Ogbomoso, Oyo State, Nigeria · <a href="mailto:{{ CONTACT_EMAIL }}">{{ CONTACT_EMAIL }}</a> </p>
 </div>
 {% endblock %}
-

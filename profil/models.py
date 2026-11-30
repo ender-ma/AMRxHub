@@ -29,7 +29,7 @@ class UserProfile(models.Model):
     research_background = models.TextField(blank=True)
     
     # Account Settings
-    receive_research_updates = models.BooleanField(default=True)
+    receive_research_updates = models.BooleanField(default=False)  # opt-in
     receive_email_notifications = models.BooleanField(default=True)
     profile_visibility = models.BooleanField(default=True)
     

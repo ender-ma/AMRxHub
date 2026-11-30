@@ -8,7 +8,7 @@ from django.urls import reverse
 from rapidfuzz import process
 from django.db.models import Q
 from django.contrib.contenttypes.models import ContentType
-from history.models import History
+from history.models import History, record_view
 from history.signals import object_viewed_signal
 from history.mixins import ObjectViewMixin
 from django.views.generic.detail import DetailView
@@ -46,8 +46,7 @@ def tool_access(request, tool_id):
     tool = get_object_or_404(Tool, pk=tool_id, is_active=True, approval_status='approved')
     record_tool_click(request, tool)
     if request.user.is_authenticated:
-        ct = ContentType.objects.get_for_model(tool)
-        History.objects.create(user=request.user, content_type=ct, object_id=tool.pk)
+        record_view(request.user, tool)
     return redirect(tool.url)
 
 @login_required
@@ -95,8 +94,7 @@ def category_tools(request, category_id):
 def tool_detail(request, tool_id):
     tool = get_object_or_404(Tool, id=tool_id, is_active=True, approval_status='approved')
     if request.user.is_authenticated:
-        ct = ContentType.objects.get_for_model(tool)
-        History.objects.create(user=request.user, content_type=ct, object_id=tool.pk)
+        record_view(request.user, tool)
     return render(request, 'tools/tool_detail.html', {'tool': tool})
 
 @login_required
