@@ -71,13 +71,20 @@
         }).catch(function () { /* the choice is still saved in the cookie */ });
     }
 
+    // The only analytics scripts this page may ever load. The page's
+    // data-analytics-src attribute can only select one of these; it can't add
+    // a new address. If you ever self-host Umami, add its script URL here.
+    var ALLOWED_ANALYTICS_SCRIPTS = ['https://cloud.umami.is/script.js'];
+    // Umami website IDs are UUIDs
+    var WEBSITE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
     function loadAnalytics() {
-        var src = root.getAttribute('data-analytics-src');
-        var siteId = root.getAttribute('data-analytics-id');
-        if (!src || !siteId || document.querySelector('script[data-website-id]')) { return; }
+        var index = ALLOWED_ANALYTICS_SCRIPTS.indexOf(root.getAttribute('data-analytics-src'));
+        var siteId = root.getAttribute('data-analytics-id') || '';
+        if (index === -1 || !WEBSITE_ID.test(siteId) || document.querySelector('script[data-website-id]')) { return; }
         var script = document.createElement('script');
         script.defer = true;
-        script.src = src;
+        script.src = ALLOWED_ANALYTICS_SCRIPTS[index];
         script.setAttribute('data-website-id', siteId);
         document.head.appendChild(script);
     }
