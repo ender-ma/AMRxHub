@@ -12,7 +12,7 @@
     <div class="section-top">
         <div class="section-heading">
             <h2>Available Resources</h2>
-            {% with count=category.items.count %}
+            {% with count=category.published_count %}
             <p>{{ count }} resource{{ count|pluralize }} in this category</p>
             {% endwith %}
         </div>
@@ -23,7 +23,7 @@
     </div>
 
     <div class="list-grid">
-        {% for item in category.items.all %}
+        {% for item in category.published_items %}
             {% if item.pdf_file %}
             <a href="{{ item.pdf_file.url }}" download class="list-card" title="Download PDF: {{ item.title }}">
                 <div class="card-icon"><i class="fas fa-file-pdf"></i></div>

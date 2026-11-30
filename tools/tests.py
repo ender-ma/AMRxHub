@@ -53,10 +53,33 @@ class ToolClickTrackingTests(TestCase):
         self.assertEqual(ToolClick.objects.count(), 0)
 
     def test_forwarded_ip_distinguishes_visitors_behind_proxy(self):
+        # Railway's proxy appends the real address on the right
         url = reverse('tools:tool_access', args=[self.tool.id])
-        self.client.get(url, HTTP_USER_AGENT=BROWSER, HTTP_X_FORWARDED_FOR='9.9.9.1, 10.0.0.1')
-        self.client.get(url, HTTP_USER_AGENT=BROWSER, HTTP_X_FORWARDED_FOR='9.9.9.2, 10.0.0.1')
+        self.client.get(url, HTTP_USER_AGENT=BROWSER, HTTP_X_FORWARDED_FOR='9.9.9.1')
+        self.client.get(url, HTTP_USER_AGENT=BROWSER, HTTP_X_FORWARDED_FOR='9.9.9.2')
         self.assertEqual(ToolClick.objects.count(), 2)
+
+    def test_forged_forwarded_entries_do_not_create_new_visitors(self):
+        url = reverse('tools:tool_access', args=[self.tool.id])
+        for forged in ('1.1.1.1', '2.2.2.2', '3.3.3.3'):
+            self.client.get(url, HTTP_USER_AGENT=BROWSER, HTTP_X_FORWARDED_FOR=f'{forged}, 9.9.9.1')
+        self.assertEqual(ToolClick.objects.count(), 1)
+
+    def test_access_404s_for_unapproved_or_inactive_tool(self):
+        url = reverse('tools:tool_access', args=[self.tool.id])
+        for changes in ({'approval_status': 'pending'}, {'approval_status': 'approved', 'is_active': False}):
+            with self.subTest(**changes):
+                Tool.objects.filter(pk=self.tool.pk).update(**changes)
+                self.assertEqual(self.client.get(url, HTTP_USER_AGENT=BROWSER).status_code, 404)
+        self.assertEqual(ToolClick.objects.count(), 0)
+
+    def test_old_redirect_url_is_permanent_redirect_to_access(self):
+        response = self.client.get(reverse('tools:tool_redirect', args=[self.tool.id]), HTTP_USER_AGENT=BROWSER)
+        self.assertRedirects(
+            response, reverse('tools:tool_access', args=[self.tool.id]),
+            status_code=301, fetch_redirect_response=False,
+        )
+        self.assertEqual(ToolClick.objects.count(), 0)
 
     def test_statistics_by_period(self):
         now = timezone.now()

@@ -21,7 +21,7 @@ import json
 from django.conf import settings
 from django.core.mail import send_mail
 from django.views.decorators.http import require_POST
-from django.core.cache import cache
+from django.core.cache import caches
 
 
 def my_view(request, pk):
@@ -43,7 +43,7 @@ class ToolDetailView(ObjectViewMixin, DetailView):
     context_object_name = 'tool'
     
 def tool_access(request, tool_id):
-    tool = get_object_or_404(Tool, pk=tool_id)
+    tool = get_object_or_404(Tool, pk=tool_id, is_active=True, approval_status='approved')
     record_tool_click(request, tool)
     if request.user.is_authenticated:
         ct = ContentType.objects.get_for_model(tool)
@@ -71,12 +71,8 @@ def history(request):
     return render(request, 'history/history.html', {'history_items': history_items})
 
 def tool_redirect(request, tool_id):
-    tool = get_object_or_404(Tool, id=tool_id, is_active=True, approval_status='approved')
-    record_tool_click(request, tool)
-    if request.user.is_authenticated:
-        ct = ContentType.objects.get_for_model(tool)
-        History.objects.create(user=request.user, content_type=ct, object_id=tool.pk)
-    return redirect(tool.url)
+    """Old URL. tool_access counts the click and records history."""
+    return redirect('tools:tool_access', tool_id=tool_id, permanent=True)
 
 def tools_home(request):
     organism_categories = ToolCategory.objects.filter(category_type='organism', is_active=True).order_by('order', 'name')
@@ -136,7 +132,7 @@ def flag_tool(request):
 
     cooldown_key = f"tool-flag-cooldown:{request.user.pk}"
 
-    if not cache.add(cooldown_key, True, timeout=30):
+    if not caches["shared"].add(cooldown_key, True, timeout=30):
         return JsonResponse({
             "success": False,
             "message": "Please wait 30 seconds before sending another flag."

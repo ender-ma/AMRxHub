@@ -23,7 +23,7 @@
             <h3>{{ category.name }}</h3>
             <p class="card-body-text">{{ category.description|truncatewords:28 }}</p>
             <div class="card-bottom">
-                {% with count=category.items.count %}
+                {% with count=category.published_count %}
                 <span>{{ count }} resource{{ count|pluralize }}</span>
                 {% endwith %}
                 <span class="card-cta">Explore <i class="fas fa-arrow-right"></i></span>

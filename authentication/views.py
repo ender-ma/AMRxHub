@@ -1,7 +1,7 @@
-import token
-
 from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash, get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from .models import CustomUser
 from django.contrib import messages
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -10,22 +10,31 @@ from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm, PasswordResetForm, SetPasswordForm
 import logging
-from .forms import CustomUserCreationForm, SignupForm
 from django.urls import reverse
 from django.core.mail import get_connection, send_mail
 from django.template.loader import render_to_string
-from django.utils.encoding import force_bytes, force_str 
+from django.utils.encoding import force_bytes, force_str
 from django.conf import settings
-import os
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_encode, urlsafe_base64_decode
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_safe
+from main import ratelimit
 from .tokens import email_verification_token
 
 # Set up logging
 logger = logging.getLogger(__name__)
 
 User = get_user_model()
+
+# Sign-up: 5 per hour per IP. Password reset: 3 per hour per email and per IP.
+SIGNUP_LIMIT = (5, 60 * 60)
+PASSWORD_RESET_LIMIT = (3, 60 * 60)
+PASSWORD_RESET_MESSAGE = "If an account with that email exists, a reset link has been sent."
+
+
+def _user_ref(user):
+    """What log lines use to identify a user: never the email address."""
+    return getattr(user, "pk", None) or "unknown"
 
 
 def send_mail_with_short_timeout(*args, **kwargs):
@@ -44,33 +53,6 @@ def _safe_redirect_target(request):
         return next_page
     return None
 
-
-def _google_oauth_is_configured():
-    if settings.GOOGLE_CLIENT_ID and settings.GOOGLE_CLIENT_SECRET:
-        return True
-
-    try:
-        from allauth.socialaccount.models import SocialApp
-
-        return SocialApp.objects.filter(provider="google").exists()
-    except Exception as exc:
-        logger.warning("Could not check Google OAuth configuration: %s", exc)
-        return False
-
-
-def google_login(request):
-    if not _google_oauth_is_configured():
-        messages.error(
-            request,
-            "Google sign-in is not configured yet. Please use email login for now.",
-        )
-        return redirect("authentication:login")
-
-    url = "/accounts/google/login/"
-    query_string = request.META.get("QUERY_STRING", "")
-    if query_string:
-        url = f"{url}?{query_string}"
-    return redirect(url)
 
 def send_verification_email(request, user):
     uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
@@ -120,26 +102,19 @@ def resend_verification_email(request):
         send_verification_email(request, request.user)
         return JsonResponse({"success": True, "message": "Verification email sent."})
     except Exception:
+        logger.exception("Could not send verification email to user %s", _user_ref(request.user))
         return JsonResponse({"success": False, "message": "Could not send verification email."}, status=500)
 
 @never_cache
 @ensure_csrf_cookie
 def auth_page(request):
     """Main authentication page with login/register forms"""
-    logger.info(f"Auth page accessed by {request.META.get('REMOTE_ADDR')}")
-    
-    # if request.user.is_authenticated:
-    #     messages.info(request, f'You are already logged in as {request.user.email}.')
-    #     return redirect('home')
-    
     return render(request, 'authentication/main_auth.html')
 
 @never_cache
 @ensure_csrf_cookie
 def register_user(request):
-    """Handle user registration with email-based authentication"""
-
-    form = CustomUserCreationForm()
+    """The only sign-up handler: the sign-up page posts here."""
 
     if request.method == 'POST':
         email = request.POST.get('email', '').strip().lower()
@@ -147,6 +122,10 @@ def register_user(request):
         confirm_password = request.POST.get('confirm_password', '')
         first_name = request.POST.get('first_name', '').strip()
         last_name = request.POST.get('last_name', '').strip()
+
+        if not ratelimit.allow_ip(request, 'signup', *SIGNUP_LIMIT):
+            messages.error(request, 'Too many sign-up attempts. Please try again in an hour.')
+            return render(request, 'authentication/signup.html', status=429)
 
         # Validation
         if not all([email, password, confirm_password, first_name, last_name]):
@@ -157,8 +136,14 @@ def register_user(request):
             messages.error(request, 'Passwords do not match.')
             return render(request, 'authentication/signup.html')
 
-        if len(password) < 8:
-            messages.error(request, 'Password must be at least 8 characters long.')
+        try:
+            validate_password(
+                password,
+                user=CustomUser(email=email, first_name=first_name, last_name=last_name),
+            )
+        except ValidationError as errors:
+            for error in errors.messages:
+                messages.error(request, error)
             return render(request, 'authentication/signup.html')
 
         if CustomUser.objects.filter(email__iexact=email).exists():
@@ -172,9 +157,13 @@ def register_user(request):
                 first_name=first_name,
                 last_name=last_name
             )
-            user.is_active = True
-            user.save()
+        except Exception:
+            logger.exception('Database error during user creation')
+            messages.error(request, 'Failed to create account. Please try again.')
+            return render(request, 'authentication/signup.html')
 
+        # A mail failure must never block sign-up
+        try:
             send_mail_with_short_timeout(
                 "Welcome to AMRx Hub!",
                 "Thank you for registering at AMRx Hub. If you have any questions, feel free to reach out to us. Or if you would prefer, " \
@@ -183,21 +172,21 @@ def register_user(request):
                 [email],
                 fail_silently=False,
             )
+        except Exception:
+            logger.exception('Could not send welcome email to user %s', _user_ref(user))
+        try:
+            send_verification_email(request, user)
+        except Exception:
+            logger.exception('Could not send verification email to user %s', _user_ref(user))
 
-            # Auto-login user after registration
-            user = authenticate(request, email=email, password=password)
-            if user:
-                login(request, user)
-                return redirect('home')
-            else:
-                logger.warning(f'User created but auto-login failed: {email}')
-                messages.success(request, 'Account created successfully! You can now log in.')
-                return redirect('authentication:auth_page')
-
-        except Exception as db_error:
-            logger.error(f'Database error during user creation: {str(db_error)}')
-            messages.error(request, 'Failed to create account. Please try again.')
-            return render(request, 'authentication/signup.html')
+        # Auto-login user after registration
+        authenticated = authenticate(request, email=email, password=password)
+        if authenticated:
+            login(request, authenticated)
+            return redirect('home')
+        logger.warning('User %s created but auto-login failed', _user_ref(user))
+        messages.success(request, 'Account created successfully! You can now log in.')
+        return redirect('authentication:auth_page')
 
     # GET request or any other method
     return render(request, 'authentication/signup.html')
@@ -209,72 +198,50 @@ def login_user(request):
         try:
             email = request.POST.get('email', '').strip().lower()
             password = request.POST.get('password', '')
-            
+
             if not email or not password:
                 messages.error(request, 'Email and password are required.')
                 return redirect('authentication:auth_page')
-            
-            # Print debugging information
-            logger.info(f'Login attempt: {email}')
-            
+
             # Authenticate with email
             user = authenticate(request, email=email, password=password)
-            
+
             if user is not None:
                 if user.is_active:
-                    try:
-                        login(request, user)
-                        logger.info(f'User logged in: {email}')
-                        messages.success(request, f'Welcome back, {user.get_full_name() or email}!')
-                        
-                        # Redirect to next page or home
-                        next_page = _safe_redirect_target(request)
-                        if next_page:
-                            return redirect(next_page)
-                        return redirect('home')
-                    except Exception as login_error:
-                        logger.error(f'Login process error: {str(login_error)}')
-                        messages.error(request, f'Login failed: {str(login_error)}')
+                    login(request, user)
+                    logger.info('User %s logged in', _user_ref(user))
+                    messages.success(request, f'Welcome back, {user.get_full_name() or email}!')
+
+                    # Redirect to next page or home
+                    next_page = _safe_redirect_target(request)
+                    if next_page:
+                        return redirect(next_page)
+                    return redirect('home')
                 else:
                     messages.error(request, 'Your account has been disabled.')
             else:
-                # More detailed error for debugging
-                logger.warning(f'Authentication failed for email: {email}')
+                logger.warning('Email login failed for user unknown')
                 messages.error(request, 'Invalid email or password. Please try again.')
-                
-        except Exception as e:
-            logger.error(f'Login error: {str(e)}')
-            messages.error(request, f'Login failed: {str(e)}')
-    
+
+        except Exception:
+            logger.exception('Login error')
+            messages.error(request, 'Login failed. Please try again.')
+
     return redirect('authentication:auth_page')
 
 @never_cache
 def logout_user(request):
     """Handle user logout"""
-    email = request.user.email if request.user.is_authenticated else 'Unknown'
+    user_ref = _user_ref(request.user) if request.user.is_authenticated else 'unknown'
     try:
         logout(request)
         messages.success(request, 'You have been logged out successfully.')
-        logger.info(f'User logged out: {email}')
-    except Exception as e:
-        logger.error(f'Logout error: {str(e)}')
+        logger.info('User %s logged out', user_ref)
+    except Exception:
+        logger.exception('Logout error')
         messages.error(request, 'Logout failed.')
-    
-    return redirect('authentication:auth_page')
 
-# AJAX validation functions
-def check_email_availability(request):
-    """Check if email is available"""
-    email = request.GET.get('email', '').strip().lower()
-    
-    if not email:
-        return JsonResponse({'available': False, 'message': 'Email required'})
-    
-    exists = CustomUser.objects.filter(email__iexact=email).exists()
-    return JsonResponse({
-        'available': not exists,
-        'message': 'Email already registered' if exists else 'Email available'
-    })
+    return redirect('authentication:auth_page')
 
 @login_required
 def change_password_view(request):
@@ -289,7 +256,7 @@ def change_password_view(request):
         else:
             for error in form.errors.values():
                 messages.error(request, error[0])
-    
+
     return redirect('profil:profile')
 
 def terms_view(request):
@@ -300,10 +267,6 @@ def terms_view(request):
 @ensure_csrf_cookie
 def login_view(request):
     """Display the login page"""
-    # if request.user.is_authenticated:
-    #     messages.info(request, f'You are already logged in as {request.user.email}.')
-    #     return redirect('home')
-        
     if request.method == 'POST':
         email = request.POST.get('email', '').strip().lower()
         password = request.POST.get('password', '')
@@ -316,147 +279,67 @@ def login_view(request):
             user = authenticate(request, email=email, password=password)
 
             if user is None:
-                logger.warning("Email login failed for %s", email)
+                logger.warning("Email login failed for user unknown")
                 messages.error(request, 'Invalid email or password.')
                 return render(request, 'authentication/login.html')
 
             if not user.is_active:
-                logger.warning("Inactive account login blocked for %s", email)
+                logger.warning("Inactive account login blocked for user %s", _user_ref(user))
                 messages.error(request, 'Your account has been disabled.')
                 return render(request, 'authentication/login.html')
 
             login(request, user)
-            logger.info("Email login succeeded for %s", email)
+            logger.info("Email login succeeded for user %s", _user_ref(user))
 
             next_page = _safe_redirect_target(request)
             if next_page:
                 return redirect(next_page)
             return redirect('home')
         except Exception:
-            logger.exception("Email login raised an exception for %s", email)
+            logger.exception("Email login raised an exception")
             messages.error(request, 'Login failed. Please try again.')
-            
+
     return render(request, 'authentication/login.html')
 
 @never_cache
 @ensure_csrf_cookie
+@require_safe
 def signup_view(request):
-    """Display the signup page"""
-    # if request.user.is_authenticated:
-    #     messages.info(request, f'You are already logged in as {request.user.email}.')
-    #     return redirect('home')
-        
-    if request.method == 'POST':
-        form = SignupForm(request.POST)
-        if form.is_valid():
-            try:
-                user = form.save()
-                # Log the user in
-                email = form.cleaned_data.get('email')
-                password = form.cleaned_data.get('password1')
-                user = authenticate(email=email, password=password)
-                login(request, user)
-                return redirect('home')
-            except ValueError as e:
-                if 'already exists' in str(e):
-                    messages.error(request, "A user with this email already exists.")
-                    return render(request, 'authentication/signup.html', {'form': form})
-                else:
-                    raise
-    else:
-        form = CustomUserCreationForm()
-    return render(request, 'authentication/signup.html', {'form': form})
-
-def debug_auth(request):
-    """Debug authentication issues"""
-    debug_info = {
-        'user_authenticated': request.user.is_authenticated,
-        'user_email': request.user.email if request.user.is_authenticated else None,  # Changed from username to email
-        'user_count': CustomUser.objects.count(),
-        'active_users': CustomUser.objects.filter(is_active=True).count(),
-        'session_key': request.session.session_key,
-        'csrf_token': request.META.get('CSRF_COOKIE'),
-        'remote_addr': request.META.get('REMOTE_ADDR'),
-        'http_host': request.META.get('HTTP_HOST'),
-        'user_agent': request.META.get('HTTP_USER_AGENT', '')[:100],
-        'method': request.method,
-        'is_authenticated': request.user.is_authenticated,
-        'session_keys': list(request.session.keys()),
-        'cookies': {k: v for k, v in request.COOKIES.items()},
-        'post_data': {k: v for k, v in request.POST.items()} if request.method == 'POST' else {},
-    }
-    
-    return JsonResponse(debug_info, json_dumps_params={'indent': 2})
+    """Display the signup page. The form posts to register_user."""
+    return render(request, 'authentication/signup.html')
 
 @login_required
 def delete_account(request):
     if request.method == 'POST':
         confirmation = request.POST.get('confirmation', '')
         if confirmation == 'delete my account':
+            user = request.user
             try:
-                user = request.user
-                
-                # Log user out
-                from django.contrib.auth import logout
                 logout(request)
-                
                 user.delete()
-                
-                from django.contrib import messages
                 messages.success(request, 'Your account has been deleted successfully.')
                 return redirect('home')
-                
-            except Exception as e:
-                from django.contrib import messages
-                messages.error(request, f'Error deleting account: {str(e)}')
+            except Exception:
+                logger.exception('Error deleting account for user %s', _user_ref(user))
+                messages.error(request, 'We could not delete your account. Please try again or contact us.')
                 return redirect('home')
         else:
-            from django.contrib import messages
             messages.error(request, 'Please type "delete my account" to confirm deletion.')
-    
-    return render(request, 'authentication/delete_account.html')
 
-def test_email(request):
-    """Test email sending and configuration"""
-    if not request.user.is_authenticated or not request.user.is_staff:
-        return JsonResponse({"status": "error", "message": "Unauthorized"}, status=403)
-    
-    # Show current email configuration
-    config = {
-        "EMAIL_BACKEND": settings.EMAIL_BACKEND,
-        "EMAIL_HOST": settings.EMAIL_HOST,
-        "EMAIL_PORT": settings.EMAIL_PORT,
-        "EMAIL_USE_TLS": settings.EMAIL_USE_TLS,
-        "EMAIL_HOST_USER": settings.EMAIL_HOST_USER,
-        "DEFAULT_FROM_EMAIL": settings.DEFAULT_FROM_EMAIL,
-        "USE_SMTP_IN_DEV": os.environ.get('USE_SMTP_IN_DEV', 'False'),
-        "PASSWORD_SET": bool(settings.EMAIL_HOST_PASSWORD),
-    }
-    
-    try:
-        send_mail_with_short_timeout(
-            'Test Email from AMRx Hub',
-            'This is a test email to verify the email configuration is working.',
-            settings.DEFAULT_FROM_EMAIL,
-            [request.user.email],
-            fail_silently=False,
-        )
-        return JsonResponse({"status": "success", "message": "Email sent successfully", "config": config})
-    except Exception as e:
-        return JsonResponse({
-            "status": "error", 
-            "message": str(e),
-            "config": config
-        })
+    return render(request, 'authentication/delete_account.html')
 
 def password_reset_request(request):
     if request.method == "POST":
         form = PasswordResetForm(request.POST)
         if form.is_valid():
             email = form.cleaned_data["email"].strip()
+            # Both limits are counted on every request. A limited request gets
+            # the same reply as any other, so it reveals nothing.
+            ip_allowed = ratelimit.allow_ip(request, "password-reset-ip", *PASSWORD_RESET_LIMIT)
+            email_allowed = ratelimit.allow("password-reset-email", email, *PASSWORD_RESET_LIMIT)
             users = get_user_model().objects.filter(email__iexact=email)
 
-            if users.exists():
+            if ip_allowed and email_allowed and users.exists():
                 user = users.first()
                 subject = "Password Reset Requested"
                 token = default_token_generator.make_token(user)
@@ -481,11 +364,10 @@ def password_reset_request(request):
                     [user.email],
                     fail_silently=False,
                 )
+            elif not (ip_allowed and email_allowed):
+                logger.warning("Password reset rate limit reached")
 
-            messages.success(
-                request,
-                "If an account with that email exists, a reset link has been sent."
-            )
+            messages.success(request, PASSWORD_RESET_MESSAGE)
             return redirect("authentication:password_reset_done")
     else:
         form = PasswordResetForm()

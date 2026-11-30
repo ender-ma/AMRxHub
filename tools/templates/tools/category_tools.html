@@ -65,7 +65,7 @@
             <h3>No tools available</h3>
             <p>No tools have been added to this category yet.</p>
             {% if user.is_staff %}
-            <p style="margin-top:14px;"><a href="/admin/tools/tool/add/" class="nav-button"><i class="fas fa-plus"></i> Add Tool (Admin)</a></p>
+            <p style="margin-top:14px;"><a href="{% url 'admin:tools_tool_add' %}" class="nav-button"><i class="fas fa-plus"></i> Add Tool (Admin)</a></p>
             {% endif %}
         </div>
         {% endfor %}

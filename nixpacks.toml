@@ -1,6 +1,5 @@
 [phases.setup]
 nixPkgs = [
-  "default-libmysqlclient-dev",
   "g++",
   "gcc", 
   "libffi-dev", 

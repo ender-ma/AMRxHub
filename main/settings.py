@@ -1,6 +1,7 @@
 import os
 import sys
 import tempfile
+from datetime import timedelta
 from pathlib import Path
 
 import cloudinary
@@ -34,6 +35,9 @@ def env_list(name: str, default: list[str]) -> list[str]:
 DEBUG = env_bool("DEBUG", False)
 ENVIRONMENT = os.environ.get("ENVIRONMENT", "development").strip().lower()
 
+if ENVIRONMENT == "production" and DEBUG:
+    raise ImproperlyConfigured("DEBUG must be False when ENVIRONMENT is production.")
+
 # `python manage.py test` runs offline: see the overrides at the end of this file
 TESTING = len(sys.argv) > 1 and sys.argv[1] == "test"
 
@@ -49,6 +53,13 @@ ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", [])
 
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", [])
 CSRF_FAILURE_VIEW = "main.errors.csrf_failure"
+
+# Number of reverse proxies in front of Django that append to X-Forwarded-For.
+# Railway has one. See main/net.py.
+TRUSTED_PROXY_COUNT = int(os.environ.get("TRUSTED_PROXY_COUNT", "1"))
+
+# Path of the Django admin, without a leading slash
+ADMIN_URL = os.environ.get("ADMIN_URL", "admin/").strip().strip("/") + "/"
 
 
 # -----------------------------------------------------------------------------
@@ -76,6 +87,7 @@ INSTALLED_APPS = [
     "allauth.socialaccount.providers.google",
     "channels",
     "anymail",
+    "axes",
 ]
 
 AUTH_USER_MODEL = "authentication.CustomUser"
@@ -96,7 +108,12 @@ MIDDLEWARE = [
 if not DEBUG:
     MIDDLEWARE.append("django.middleware.http.ConditionalGetMiddleware")
 
+# django-axes must be the last middleware
+MIDDLEWARE.append("axes.middleware.AxesMiddleware")
+
 AUTHENTICATION_BACKENDS = [
+    # django-axes must be the first backend
+    "axes.backends.AxesStandaloneBackend",
     "django.contrib.auth.backends.ModelBackend",
     "allauth.account.auth_backends.AuthenticationBackend",
 ]
@@ -163,7 +180,7 @@ if os.getenv("CLOUDINARY_URL"):
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
-        "OPTIONS": {"min_length": 6},
+        "OPTIONS": {"min_length": 8},
     },
     {"NAME": "authentication.validators.CustomPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -207,10 +224,10 @@ elif DEBUG:
     import warnings
     warnings.warn("GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET missing from environment. Google login will fail.")
 
-SOCIALACCOUNT_STORE_TOKENS = True
+SOCIALACCOUNT_STORE_TOKENS = False
 SOCIALACCOUNT_EMAIL_VERIFICATION = "none"
 SOCIALACCOUNT_AUTO_SIGNUP = True
-SOCIALACCOUNT_LOGIN_ON_GET = True # False Get the user to confirm before signing up
+SOCIALACCOUNT_LOGIN_ON_GET = False  # the Google buttons POST, with a CSRF token
 SOCIALACCOUNT_ADAPTER = "authentication.adapters.CustomSocialAccountAdapter"
 
 TOOL_FLAG_EMAIL = os.environ.get("TOOL_FLAG_EMAIL", "")
@@ -270,6 +287,8 @@ SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# Tool owners still see that visitors came from AMRx Hub, but not the full URL
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 
 SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
@@ -284,6 +303,26 @@ if not DEBUG:
     SECURE_SSL_REDIRECT = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    # Start low. Raise to 31536000 (one year) once HTTPS is confirmed working.
+    SECURE_HSTS_SECONDS = int(os.environ.get("SECURE_HSTS_SECONDS", "3600"))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_HSTS_PRELOAD = False
+
+
+# -----------------------------------------------------------------------------
+# Login attempt limits (django-axes)
+# -----------------------------------------------------------------------------
+# Lock an email + IP pair for 30 minutes after 5 failed logins. Covers the
+# site's login forms, allauth and the admin.
+AXES_FAILURE_LIMIT = 5
+AXES_COOLOFF_TIME = timedelta(minutes=30)
+AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
+AXES_USERNAME_FORM_FIELD = "email"
+# The admin login form names the field "username"; this reads either
+AXES_USERNAME_CALLABLE = "authentication.utils.axes_username"
+AXES_RESET_ON_SUCCESS = True
+AXES_CLIENT_IP_CALLABLE = "main.net.client_ip"  # trusts TRUSTED_PROXY_COUNT proxies
+AXES_LOCKOUT_CALLABLE = "main.errors.lockout"
 
 
 # -----------------------------------------------------------------------------
@@ -328,6 +367,12 @@ CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
     }
+}
+# Data every Gunicorn worker must see: rate limits and de-duplication.
+# The table is created by `python manage.py createcachetable`.
+CACHES["shared"] = {
+    "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+    "LOCATION": "amrx_shared_cache",
 }
 
 

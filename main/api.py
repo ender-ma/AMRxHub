@@ -3,7 +3,7 @@ from django.urls import reverse
 from django.views.decorators.cache import cache_page
 from django.views.decorators.http import require_GET
 
-from resources.models import ResourceItem
+from resources.views import published_items
 from tools.models import Tool
 
 
@@ -47,7 +47,7 @@ def search_catalog(request):
         catalog.append(serialize_tool(tool))
 
     resources = (
-        ResourceItem.objects.select_related("category")
+        published_items().select_related("category")
         .only("id", "title", "description", "category__name")
     )
     for resource in resources:

@@ -84,7 +84,7 @@ Discover and access antimicrobial resistance analysis tools organized by categor
                 <h3>No organism-specific categories available</h3>
                 <p>Organism-specific tool categories will appear here when added by administrators.</p>
                 {% if user.is_staff %}
-                <p style="margin-top:14px;"><a href="/admin/tools/toolcategory/add/" class="nav-button"><i class="fas fa-plus"></i> Add Category (Admin)</a></p>
+                <p style="margin-top:14px;"><a href="{% url 'admin:tools_toolcategory_add' %}" class="nav-button"><i class="fas fa-plus"></i> Add Category (Admin)</a></p>
                 {% endif %}
             </div>
             {% endfor %}
@@ -119,7 +119,7 @@ Discover and access antimicrobial resistance analysis tools organized by categor
                 <h3>No categories available</h3>
                 <p>Tool categories will appear here when added by administrators.</p>
                 {% if user.is_staff %}
-                <p style="margin-top:14px;"><a href="/admin/tools/toolcategory/add/" class="nav-button"><i class="fas fa-plus"></i> Add Category (Admin)</a></p>
+                <p style="margin-top:14px;"><a href="{% url 'admin:tools_toolcategory_add' %}" class="nav-button"><i class="fas fa-plus"></i> Add Category (Admin)</a></p>
                 {% endif %}
             </div>
             {% endfor %}

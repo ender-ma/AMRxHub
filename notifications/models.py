@@ -67,6 +67,35 @@ class Notification(models.Model):
         return False
 
 
+class NotificationRead(models.Model):
+    """Per-user read state for universal notifications.
+
+    A universal notification is one row shared by every user, so its own
+    is_read flag can't say who has read it. Personal notifications keep using
+    Notification.is_read.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='notification_reads',
+    )
+    notification = models.ForeignKey(
+        Notification,
+        on_delete=models.CASCADE,
+        related_name='reads',
+    )
+    read_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'notification'], name='unique_notification_read'),
+        ]
+
+    def __str__(self):
+        return f"{self.user_id} read {self.notification_id}"
+
+
 class UserNotificationPreference(models.Model):
     """User preferences for notification settings."""
     

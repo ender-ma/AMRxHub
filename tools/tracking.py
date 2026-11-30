@@ -3,10 +3,12 @@ import hashlib
 from datetime import timedelta
 
 from django.conf import settings
-from django.core.cache import cache
+from django.core.cache import caches
 from django.db.models import Count, F, Q
 from django.db.models.functions import TruncDate
 from django.utils import timezone
+
+from main.net import client_ip
 
 from .models import Tool, ToolClick
 
@@ -19,20 +21,13 @@ BOT_MARKERS = (
 )
 
 
-def _client_ip(request):
-    forwarded = request.META.get('HTTP_X_FORWARDED_FOR', '')
-    if forwarded:
-        return forwarded.split(',')[0].strip()
-    return request.META.get('REMOTE_ADDR', '')
-
-
 def _visitor_hash(request):
     """Hash of IP + browser + today's date. It changes daily, so a visitor
     cannot be followed across days and the raw IP is never stored."""
     raw = '|'.join([
         settings.SECRET_KEY,
         timezone.localdate().isoformat(),
-        _client_ip(request),
+        client_ip(request),
         request.META.get('HTTP_USER_AGENT', ''),
     ])
     return hashlib.sha256(raw.encode()).hexdigest()
@@ -48,7 +43,8 @@ def record_tool_click(request, tool):
     if _is_bot(request):
         return False
     visitor = _visitor_hash(request)
-    if not cache.add(f'tool-click:{tool.pk}:{visitor}', True, timeout=DEDUPE_SECONDS):
+    # Shared cache, so every worker agrees on what counts as a repeat
+    if not caches['shared'].add(f'tool-click:{tool.pk}:{visitor}', True, timeout=DEDUPE_SECONDS):
         return False
     ToolClick.objects.create(tool=tool, visitor_hash=visitor)
     Tool.objects.filter(pk=tool.pk).update(click_count=F('click_count') + 1)

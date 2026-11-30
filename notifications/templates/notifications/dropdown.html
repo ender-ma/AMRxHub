@@ -11,7 +11,7 @@
     <div class="notification-list">
         {% if notifications %}
             {% for notification in notifications %}
-                <div class="notification-item {% if not notification.is_read %}unread{% endif %}" 
+                <div class="notification-item {% if not notification.user_has_read %}unread{% endif %}" 
                      data-id="{{ notification.id }}">
                     <div class="notification-icon 
                         {% if notification.priority == 'high' or notification.priority == 'critical' %}

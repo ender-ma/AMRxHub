@@ -26,11 +26,7 @@ urlpatterns = [
     # Other endpoints
     path('change-password/', views.change_password_view, name='change_password'),
     path('terms/', views.terms_view, name='terms'),
-    path('check-email/', views.check_email_availability, name='check_email'),
-    path('debug/', views.debug_auth, name='debug_auth'),
     path('delete-account/', views.delete_account, name='delete_account'),
-    path('google/login/', views.google_login, name='google_login'),
-    path('test-email/', views.test_email, name='test_email'),
 
     # Email verification functionality
     path("verify-email/<uidb64>/<token>/", views.verify_email_view, name="verify_email"),

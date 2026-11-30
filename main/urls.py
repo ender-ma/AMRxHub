@@ -36,7 +36,7 @@ urlpatterns = [
     path('auth/', include('authentication.urls')),
     path('accounts/', include('allauth.urls')),  # Include Allauth URLs for social authentication
     path('profile/', include('profil.urls')),  # Updated to use profil app
-    path('admin/', admin.site.urls),
+    path(settings.ADMIN_URL, admin.site.urls),
     path('', views.home_view, name='home'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
     path('notifications/', include('notifications.urls', namespace='notifications')),

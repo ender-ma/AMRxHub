@@ -1,19 +1,44 @@
+from django.db.models import Count, Prefetch, Q
 from django.shortcuts import render, get_object_or_404, redirect
 from .models import ResourceCategory, ResourceItem
 from django.http import FileResponse
 import os
 
+# What the public may see: approved, active items in active categories
+PUBLISHED_ITEM = Q(items__approval_status='approved', items__is_active=True)
+
+
+def published_items():
+    return ResourceItem.objects.filter(approval_status='approved', is_active=True, category__is_active=True)
+
+
+def public_categories():
+    """Active categories, each with `published_count`."""
+    return ResourceCategory.objects.filter(is_active=True).annotate(
+        published_count=Count('items', filter=PUBLISHED_ITEM)
+    )
+
+
 def resources_list(request):
-    categories = ResourceCategory.objects.prefetch_related('items').all()
+    categories = public_categories()
     return render(request, 'resources/resources.html', {'categories': categories})
 
 
 def category_resources(request, pk):
-    category = get_object_or_404(ResourceCategory, pk=pk)
+    category = get_object_or_404(
+        public_categories().prefetch_related(
+            Prefetch(
+                'items',
+                queryset=ResourceItem.objects.filter(approval_status='approved', is_active=True),
+                to_attr='published_items',
+            )
+        ),
+        pk=pk,
+    )
     return render(request, 'resources/category_resources.html', {'category': category})
 
 def resource_detail(request, pk):
-    resource = get_object_or_404(ResourceItem, pk=pk)
+    resource = get_object_or_404(published_items(), pk=pk)
     return render(request, 'resources/resource_detail.html', {'resource': resource})
 
 # def resource_detail(request, pk):

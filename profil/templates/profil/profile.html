@@ -67,7 +67,7 @@
                         
                         {% if user.is_staff %}
                             <div class="staff-actions">
-                                <a href="/admin/" class="admin-link">
+                                <a href="{% url 'admin:index' %}" class="admin-link">
                                     <i class="fas fa-cog"></i> Admin
                                 </a>
                             </div>
