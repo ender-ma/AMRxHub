@@ -6,8 +6,9 @@ from .models import Advertisement, Announcement, TeamMember, GlossaryCategory, G
 
 @admin.register(Advertisement)
 class AdvertisementAdmin(admin.ModelAdmin):
-    list_display = ('title', 'display_image', 'start_date', 'end_date', 'display_duration', 'is_active')
+    list_display = ('title', 'sponsor_name', 'display_image', 'start_date', 'end_date', 'display_duration', 'is_active')
     list_filter = ('start_date', 'end_date')
+    search_fields = ('title', 'sponsor_name')
     readonly_fields = ['image_preview']
     
     def display_image(self, obj):

@@ -2,7 +2,7 @@ Django==5.2.19
 gunicorn==27.0.1
 django-allauth==65.23.0
 django-axes==9.1.0
-channels==4.3.1
+django-csp==4.0
 celery==5.5.3
 python-dotenv==1.2.4
 pillow==13.0.0

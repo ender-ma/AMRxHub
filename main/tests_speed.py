@@ -44,7 +44,7 @@ class QueryCountTests(TestCase):
                 self.assertEqual(self.client.get(reverse(name, args=args)).status_code, 200)
 
     def test_tools_home(self):
-        self.assert_queries(3, 'tools:tools_home')
+        self.assert_queries(4, 'tools:tools_home')  # sponsored, featured and two category lists
 
     def test_tools_home_shows_counts(self):
         self.assertContains(self.client.get(reverse('tools:tools_home')), 'Escherichia coli')

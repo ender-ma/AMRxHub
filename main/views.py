@@ -5,8 +5,10 @@ from django.utils import timezone
 from .models import TeamMember, GlossaryCategory, GlossaryTerm
 from django.db.models import Prefetch, Q
 from django.shortcuts import redirect
-from django.http import FileResponse, Http404, JsonResponse
-import os
+from django.conf import settings
+from django.http import HttpResponse
+from django.urls import reverse
+from django.views.decorators.http import require_GET
 
 # The advert carousel markup in main/home.html is commented out. Set this to
 # True when you uncomment it, so the home page queries adverts again.
@@ -123,9 +125,13 @@ def documentation(request):
     ]
     return render(request, 'main/documentation.html', {'documents': documents})
 
-def sitemap_view(request):
-    sitemap_path = os.path.join(os.path.dirname(__file__), '..', 'sitemap.xml')
-    sitemap_path = os.path.abspath(sitemap_path)
-    if not os.path.exists(sitemap_path):
-        raise Http404("Sitemap not found.")
-    return FileResponse(open(sitemap_path, 'rb'), content_type='application/xml')
+@require_GET
+def robots_txt(request):
+    """Serve robots.txt from the project root, pointing at this site's sitemap."""
+    path = settings.BASE_DIR / 'robots.txt'
+    lines = [line for line in path.read_text(encoding='utf-8').splitlines()
+             if not line.lower().startswith('sitemap:')]
+    while lines and not lines[-1].strip():
+        lines.pop()
+    lines += ['', f"Sitemap: {request.build_absolute_uri(reverse('sitemap'))}"]
+    return HttpResponse('\n'.join(lines) + '\n', content_type='text/plain; charset=utf-8')

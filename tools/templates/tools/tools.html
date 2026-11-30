@@ -27,6 +27,37 @@ Discover and access antimicrobial resistance analysis tools organized by categor
 <section id="live-search-results" class="page-section" style="display:none;"></section>
 
 <div id="tools-directory">
+    <!-- SPONSORED TOOLS: paid placements, labelled with the sponsor (Sponsorship and Advertising Policy) -->
+    {% if sponsored_tools %}
+    <section class="page-section sponsored-section" aria-labelledby="sponsored-heading">
+        <div class="section-heading">
+            <h2 id="sponsored-heading"><i class="fas fa-handshake"></i> Sponsored</h2>
+            <p>Paid placements. Sponsorship never changes our listings or search results.
+                <a href="{% url 'sponsorship_policy' %}">How sponsorship works</a></p>
+        </div>
+
+        <div class="list-grid">
+            {% for tool in sponsored_tools %}
+            <a href="{% url 'tools:tool_detail' tool.id %}" class="list-card list-card--sponsored">
+                <div class="card-icon">
+                    {% if tool.logo %}
+                        <img src="{{ tool.logo.url }}" alt="">
+                    {% else %}
+                        <i class="fas fa-cog"></i>
+                    {% endif %}
+                </div>
+                <div class="list-card-body">
+                    <span class="sponsored-badge">Sponsored · {{ tool.sponsor_name }}</span>
+                    <h3>{{ tool.name }}</h3>
+                    <p>{{ tool.short_description }}</p>
+                    <span class="card-meta">{{ tool.category.name }}</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
     <!-- FEATURED TOOLS -->
     {% if featured_tools %}
     <section class="page-section">

@@ -29,8 +29,8 @@ class ToolCategoryAdmin(admin.ModelAdmin):
 
 @admin.register(Tool)
 class ToolAdmin(admin.ModelAdmin):
-    list_display = ['name', 'category', 'tool_type', 'get_approval_status_display', 'institution', 'clicks_7d', 'clicks_30d', 'click_count', 'is_featured', 'is_active', 'created_at']
-    list_filter = ['approval_status', 'category', 'tool_type', 'is_active', 'is_featured', 'created_at']
+    list_display = ['name', 'category', 'tool_type', 'get_approval_status_display', 'institution', 'clicks_7d', 'clicks_30d', 'click_count', 'is_featured', 'is_sponsored', 'is_active', 'created_at']
+    list_filter = ['approval_status', 'category', 'tool_type', 'is_active', 'is_featured', 'is_sponsored', 'sponsored_from', 'sponsored_until', 'created_at']
     search_fields = ['name', 'description', 'institution', 'author']
     ordering = ['-created_at']
     list_editable = ['is_featured', 'is_active']
@@ -42,6 +42,13 @@ class ToolAdmin(admin.ModelAdmin):
         ('Media', {'fields': ('logo', 'screenshot'), 'classes': ('collapse',)}),
         ('Features & Requirements', {'fields': ('features', 'requirements'), 'classes': ('collapse',)}),
         ('Management', {'fields': ('approval_status', 'rejection_reason', 'is_featured', 'is_active'), 'classes': ('collapse',)}),
+        ('Sponsorship', {
+            'fields': ('is_sponsored', 'sponsor_name', 'sponsored_from', 'sponsored_until'),
+            'description': 'A paid placement, labelled "Sponsored" with the sponsor\'s name on the Tools page. '
+                           'It ends automatically after the last day and never changes the normal listing. '
+                           'Featured is separate: an unpaid pick that is never sold.',
+            'classes': ('collapse',),
+        }),
         ('Audit', {'fields': ('added_by', 'created_at', 'updated_by', 'updated_at', 'approved_by', 'approved_at', 'click_count')}),
     )
     actions = ['approve_tools', 'reject_tools', 'feature_tools', 'unfeature_tools']

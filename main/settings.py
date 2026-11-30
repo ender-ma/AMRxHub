@@ -86,9 +86,9 @@ INSTALLED_APPS = [
     "allauth.account",
     "allauth.socialaccount",
     "allauth.socialaccount.providers.google",
-    "channels",
     "anymail",
     "axes",
+    "csp",
 ]
 
 AUTH_USER_MODEL = "authentication.CustomUser"
@@ -109,6 +109,9 @@ MIDDLEWARE = [
 if not DEBUG:
     MIDDLEWARE.append("django.middleware.http.ConditionalGetMiddleware")
 
+# Content-Security-Policy, report-only for now (see "Content-Security-Policy" below)
+MIDDLEWARE.append("csp.middleware.CSPMiddleware")
+
 # django-axes must be the last middleware
 MIDDLEWARE.append("axes.middleware.AxesMiddleware")
 
@@ -125,7 +128,6 @@ AUTHENTICATION_BACKENDS = [
 # -----------------------------------------------------------------------------
 ROOT_URLCONF = "main.urls"
 WSGI_APPLICATION = "main.wsgi.application"
-ASGI_APPLICATION = "main.asgi.application"
 
 TEMPLATES = [
     {
@@ -264,6 +266,36 @@ UMAMI_WEBSITE_ID = os.environ.get("UMAMI_WEBSITE_ID", "b75272af-3a89-407e-a48a-e
 UMAMI_SCRIPT_URL = os.environ.get("UMAMI_SCRIPT_URL", "https://cloud.umami.is/script.js").strip()
 
 # -----------------------------------------------------------------------------
+# Content-Security-Policy (django-csp), REPORT-ONLY
+# -----------------------------------------------------------------------------
+# Browsers block nothing yet: they report what this policy *would* block to
+# /csp-report/, which logs each report (search Railway's logs for "CSP
+# violation"). Once a week of reports shows only expected sources, rename the
+# setting to CONTENT_SECURITY_POLICY to enforce it.
+_umami = urlparse(UMAMI_SCRIPT_URL)
+UMAMI_ORIGIN = f"{_umami.scheme}://{_umami.netloc}" if _umami.scheme and _umami.netloc else None
+_analytics = [UMAMI_ORIGIN] if UMAMI_ORIGIN else []
+
+CONTENT_SECURITY_POLICY_REPORT_ONLY = {
+    "DIRECTIVES": {
+        "default-src": ["'self'"],
+        # 'unsafe-inline' until the inline <script>/<style> blocks move into files
+        "script-src": ["'self'", "'unsafe-inline'", *_analytics],
+        "style-src": ["'self'", "'unsafe-inline'"],
+        "img-src": ["'self'", "data:", "https://res.cloudinary.com"],
+        "font-src": ["'self'", "data:"],
+        "connect-src": ["'self'", *_analytics],
+        "frame-src": ["https://www.youtube.com", "https://www.youtube-nocookie.com"],
+        "form-action": ["'self'", "https://accounts.google.com"],
+        "frame-ancestors": ["'none'"],
+        "base-uri": ["'self'"],
+        "object-src": ["'none'"],
+        "report-uri": ["/csp-report/"],
+    },
+}
+
+
+# -----------------------------------------------------------------------------
 # I18N / TZ
 # -----------------------------------------------------------------------------
 LANGUAGE_CODE = "en-ng"
@@ -379,14 +411,8 @@ EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "5"))
 SEND_EMAIL_IN_BACKGROUND = True
 
 # -----------------------------------------------------------------------------
-# Channels / Celery / Cache
+# Celery / Cache
 # -----------------------------------------------------------------------------
-CHANNEL_LAYERS = {
-    "default": {
-        "BACKEND": "channels.layers.InMemoryChannelLayer",
-    }
-}
-
 CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "memory://")
 CELERY_RESULT_BACKEND = os.environ.get("CELERY_RESULT_BACKEND", "cache")
 CELERY_CACHE_BACKEND = os.environ.get("CELERY_CACHE_BACKEND", "memory")
@@ -436,6 +462,11 @@ LOGGING = {
             "handlers": ["console"],
             "level": "DEBUG",
             "propagate": True,
+        },
+        "csp": {
+            "handlers": ["console"],
+            "level": "WARNING",
+            "propagate": False,
         },
     },
 }

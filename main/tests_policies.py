@@ -69,7 +69,10 @@ class PolicyPageTests(TestCase):
         self.assertContains(self.client.get(reverse('privacy_policy')), '<table class="table">', count=3)
 
     def test_sitemap_lists_new_pages(self):
-        response = self.client.get(reverse('static_sitemap'))
+        from django.contrib.sites.models import Site
+        Site.objects.filter(pk=1).update(domain='amrxhub.helixbiogeninstitute.org')
+        Site.objects.clear_cache()
+        response = self.client.get(reverse('sitemap'))
         for path in ('/cookie-policy/', '/sponsorship-policy/', '/curation-policy/'):
             self.assertContains(response, f'https://amrxhub.helixbiogeninstitute.org{path}')
 
