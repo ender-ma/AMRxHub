@@ -1,7 +1,8 @@
 from django.db.models import Count, Prefetch, Q
 from django.shortcuts import render, get_object_or_404, redirect
 from .models import ResourceCategory, ResourceItem
-from django.http import FileResponse
+from .tracking import record_resource_click
+from django.http import FileResponse, Http404
 import os
 
 # What the public may see: approved, active items in active categories
@@ -36,6 +37,18 @@ def category_resources(request, pk):
         pk=pk,
     )
     return render(request, 'resources/category_resources.html', {'category': category})
+
+def resource_access(request, pk):
+    """Count an anonymous click, then send the visitor to the PDF or link."""
+    resource = get_object_or_404(published_items(), pk=pk)
+    if resource.pdf_file:
+        target = resource.pdf_file.url
+    elif resource.link:
+        target = resource.link
+    else:
+        raise Http404("This resource has no link or file.")
+    record_resource_click(request, resource)
+    return redirect(target)
 
 def resource_detail(request, pk):
     resource = get_object_or_404(published_items(), pk=pk)

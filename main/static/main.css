@@ -453,6 +453,13 @@ button {
     color: #959bb3;
 }
 
+/* The custom .clear-search button replaces the browser's own clear (x) button */
+.hero-search input[type="search"]::-webkit-search-cancel-button,
+.hero-search input[type="search"]::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
 .hero-search .clear-search {
     position: absolute;
     right: 16px;
@@ -878,6 +885,20 @@ a.list-card:hover,
 }
 
 /* Detail article */
+.detail-image {
+    max-width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 25px;
+    border-top: 1px solid var(--border);
+}
+
 .detail-card {
     background: var(--white);
     border: 1px solid var(--border);

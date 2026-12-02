@@ -20,19 +20,20 @@ Discover and access curated antimicrobial-resistance tools, datasets, educationa
 
 {% block content %}
 
-{% comment %} <!-- HTML: No need for a track div, just .advert-slide for each image -->
-<div class="adverts-carousel" id="advertsCarousel">
+{% if adverts %}
+<div class="adverts-carousel" id="advertsCarousel" aria-label="Sponsored notices">
     <div class="adverts-track" id="advertsTrack">
-        {% for advert in adverts %}
+        {% for advert in adverts %}{% if advert.image %}
         <div class="advert-slide">
-            <a href="{{ advert.url }}" target="_blank" rel="noopener sponsored">
+            {% if advert.url %}<a href="{{ advert.url }}" target="_blank" rel="noopener sponsored">{% endif %}
                 <img src="{{ advert.image.url }}" alt="{{ advert.title }}" class="advert-img">
-            </a>
+            {% if advert.url %}</a>{% endif %}
             {% if advert.sponsor_name %}<span class="advert-sponsored">Sponsored · {{ advert.sponsor_name }}</span>{% endif %}
         </div>
-        {% endfor %}
+        {% endif %}{% endfor %}
     </div>
-</div> {% endcomment %}
+</div>
+{% endif %}
 
 <!-- WHAT WE OFFER -->
 <section class="page-section">
@@ -153,47 +154,72 @@ Discover and access curated antimicrobial-resistance tools, datasets, educationa
 </section>
 
 <script>
-    // Advert carousel: only runs when the carousel markup above is enabled.
+    // Advert carousel: only runs when there are live adverts (markup above).
+    // Slides whose image fails to load are dropped; if none are left the
+    // whole board folds away instead of leaving an empty panel.
     document.addEventListener("DOMContentLoaded", function() {
+        const carousel = document.getElementById('advertsCarousel');
         const track = document.getElementById('advertsTrack');
-        if (!track) return;
-        let slides = Array.from(track.children);
-        if (slides.length <= 1) return;
+        if (!carousel || !track) return;
 
-        const firstClone = slides[0].cloneNode(true);
-        const lastClone = slides[slides.length - 1].cloneNode(true);
-        track.appendChild(firstClone);
-        track.insertBefore(lastClone, slides[0]);
-        slides = Array.from(track.children);
+        const imgs = Array.from(track.querySelectorAll('.advert-img'));
+        let pending = imgs.length;
+        if (!pending) { carousel.remove(); return; }
 
-        let current = 1;
-        const duration = {{ adverts.0.display_duration|default:5 }};
-        let timer;
+        imgs.forEach(function(img) {
+            if (img.complete) { settle(); return; }
+            img.addEventListener('load', settle, { once: true });
+            img.addEventListener('error', settle, { once: true });
+        });
 
-        function goToSlide(idx, animate = true) {
-            track.style.transition = animate ? 'transform 0.7s cubic-bezier(.4,0,.2,1)' : 'none';
-            track.style.transform = `translateX(-${idx * 100}%)`;
+        function settle() {
+            if (--pending > 0) return;
+            imgs.forEach(function(img) {
+                if (!img.naturalWidth) img.closest('.advert-slide').remove();
+            });
+            if (!track.children.length) { carousel.remove(); return; }
+            startLoop();
         }
 
-        function nextSlide() {
-            current++;
-            goToSlide(current, true);
-            if (current === slides.length - 1) {
-                setTimeout(() => {
-                    current = 1;
-                    goToSlide(current, false);
-                }, 700);
+        function startLoop() {
+            let slides = Array.from(track.children);
+            if (slides.length <= 1) return;
+
+            const firstClone = slides[0].cloneNode(true);
+            const lastClone = slides[slides.length - 1].cloneNode(true);
+            track.appendChild(firstClone);
+            track.insertBefore(lastClone, slides[0]);
+            slides = Array.from(track.children);
+
+            let current = 1;
+            const duration = {{ adverts.0.display_duration|default:5 }};
+            let timer;
+
+            function goToSlide(idx, animate = true) {
+                track.style.transition = animate ? 'transform 0.7s cubic-bezier(.4,0,.2,1)' : 'none';
+                track.style.transform = `translateX(-${idx * 100}%)`;
             }
+
+            function nextSlide() {
+                current++;
+                goToSlide(current, true);
+                if (current === slides.length - 1) {
+                    setTimeout(() => {
+                        current = 1;
+                        goToSlide(current, false);
+                    }, 700);
+                }
+            }
+
+            function startCarousel() { timer = setInterval(nextSlide, duration * 1000); }
+            function stopCarousel() { clearInterval(timer); }
+
+            track.addEventListener('mouseenter', stopCarousel);
+            track.addEventListener('mouseleave', startCarousel);
+
+            goToSlide(current, false);
+            startCarousel();
         }
-
-        function startCarousel() { timer = setInterval(nextSlide, duration * 1000); }
-        function stopCarousel() { clearInterval(timer); }
-
-        track.addEventListener('mouseenter', stopCarousel);
-        track.addEventListener('mouseleave', startCarousel);
-
-        goToSlide(current, false);
-        startCarousel();
     });
 </script>
 

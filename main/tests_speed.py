@@ -1,5 +1,6 @@
 """Phase 3: query counts, background email, start-up config and static files."""
 import importlib.util
+import io
 import json
 import os
 import re
@@ -55,9 +56,49 @@ class QueryCountTests(TestCase):
     def test_category_resources(self):
         self.assert_queries(2, 'resources:category_resources', 9201)
 
-    def test_home_skips_adverts_while_carousel_is_off(self):
-        with self.assertNumQueries(1):  # announcements only
+    def test_home_queries(self):
+        with self.assertNumQueries(2):  # live adverts, announcements
             self.client.get(reverse('home'))
+
+    def test_home_hides_empty_advert_panel(self):
+        self.assertNotContains(self.client.get(reverse('home')), 'id="advertsCarousel"')
+
+    def test_home_shows_live_advert(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from main.models import Advertisement
+        now = timezone.now()
+        live = dict(image='adverts/x.png', url='https://example.com',
+                    start_date=now - timedelta(days=1), end_date=now + timedelta(days=1))
+        Advertisement.objects.create(title='Live ad', sponsor_name='Acme', **live)
+        Advertisement.objects.create(title='Expired ad', url='https://example.com', image='adverts/y.png',
+                                     start_date=now - timedelta(days=3), end_date=now - timedelta(days=2))
+        response = self.client.get(reverse('home'))
+        self.assertContains(response, 'Live ad')
+        self.assertContains(response, 'Sponsored · Acme')
+        self.assertNotContains(response, 'Expired ad')
+
+    def test_advert_without_url_is_image_only(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from main.models import Advertisement
+        now = timezone.now()
+        Advertisement.objects.create(title='No link ad', image='adverts/z.png',
+                                     start_date=now - timedelta(days=1), end_date=now + timedelta(days=1))
+        response = self.client.get(reverse('home'))
+        self.assertContains(response, 'No link ad')
+        self.assertNotContains(response, 'rel="noopener sponsored"')
+
+    def test_board_folds_when_advert_has_no_image(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from main.models import Advertisement
+        now = timezone.now()
+        Advertisement.objects.create(title='Imageless ad', url='https://example.com',
+                                     start_date=now - timedelta(days=1), end_date=now + timedelta(days=1))
+        response = self.client.get(reverse('home'))
+        self.assertNotContains(response, 'Imageless ad')
+        self.assertNotContains(response, 'id="advertsCarousel"')
 
 
 class NotificationPollingTests(TestCase):
@@ -173,6 +214,19 @@ class StartupConfigTests(TestCase):
             call_command('setup_oauth', stdout=open(os.devnull, 'w'))
         self.assertEqual(Site.objects.get(pk=1).domain, 'amrxhub.helixbiogeninstitute.org')
 
+    @override_settings(SITE_ID=1)
+    def test_setup_oauth_does_not_crash_when_another_site_has_the_domain(self):
+        Site.objects.filter(pk=1).update(domain='example.com')
+        other = Site.objects.create(domain='amrxhub.helixbiogeninstitute.org', name='AMRx Hub')
+        out = io.StringIO()
+        with mock.patch.dict(os.environ, {'SITE_DOMAIN': ''}):
+            call_command('setup_oauth', stdout=out)
+        self.assertIn(f'Set the SITE_ID environment variable to {other.pk}', out.getvalue())
+        self.assertEqual(Site.objects.get(pk=1).domain, 'example.com')
+        with override_settings(SITE_ID=other.pk), mock.patch.dict(os.environ, {'SITE_DOMAIN': ''}):
+            call_command('setup_oauth', stdout=io.StringIO())
+        self.assertEqual(Site.objects.get(pk=other.pk).domain, 'amrxhub.helixbiogeninstitute.org')
+
     def test_neon_pooler_disables_server_side_cursors(self):
         code = ('import django, os; os.environ["DJANGO_SETTINGS_MODULE"]="main.settings"; '
                 'from django.conf import settings; '
@@ -191,7 +245,12 @@ class StaticFileTests(TestCase):
         """With the manifest storage a missing file is a 500 in production."""
         base = Path(settings.BASE_DIR)
         template_dirs = [Path(d) for d in settings.TEMPLATES[0]['DIRS']]
-        template_dirs += [Path(d) for d in get_app_template_dirs('templates') if Path(d).is_relative_to(base)]
+        # Only our own apps: a virtualenv inside the project (.venv) also sits
+        # under BASE_DIR, and third-party templates are not ours to check.
+        template_dirs += [
+            Path(d) for d in get_app_template_dirs('templates')
+            if Path(d).is_relative_to(base) and 'site-packages' not in Path(d).parts
+        ]
         missing = []
         for template in {t for d in template_dirs if d.exists() for t in d.rglob('*.html')}:
             text = template.read_text(encoding='utf-8', errors='replace')

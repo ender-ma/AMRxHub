@@ -30,7 +30,13 @@ class AnnouncementAdmin(admin.ModelAdmin):
 
 @admin.register(TeamMember)
 class TeamMemberAdmin(admin.ModelAdmin):
-    list_display = ('name', 'role', 'display_photo')
+    list_display = ('name', 'role', 'display_photo', 'order', 'is_active')
+    list_display_links = ('name',)
+    list_editable = ('order', 'is_active')
+    list_filter = ('is_active',)
+    search_fields = ('name', 'role')
+    ordering = ('order', 'name')
+    fields = ('name', 'role', 'description', 'photo', 'photo_preview', 'email', 'order', 'is_active')
     readonly_fields = ['photo_preview']
     
     def display_photo(self, obj):
