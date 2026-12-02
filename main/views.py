@@ -10,16 +10,13 @@ from django.http import HttpResponse
 from django.urls import reverse
 from django.views.decorators.http import require_GET
 
-# The advert carousel markup in main/home.html is commented out. Set this to
-# True when you uncomment it, so the home page queries adverts again.
-ADVERT_CAROUSEL_ENABLED = False
-
-
 def home_view(request):
     now = timezone.now()
-    adverts = (
+    # list() so the template's {% if adverts %} and {% for %} share one query
+    adverts = list(
         Advertisement.objects.filter(start_date__lte=now, end_date__gte=now)
-        if ADVERT_CAROUSEL_ENABLED else Advertisement.objects.none()
+        .exclude(image='')  # no image, no slide; the board folds when none are left
+        .order_by('start_date', 'id')
     )
     announcements = Announcement.objects.filter(is_deleted=False).order_by('-date')[:5]
     return render(request, 'main/home.html', {
@@ -47,7 +44,7 @@ def privacy_policy(request):
     Render the privacy policy page for authenticated users.
     """
     return render(request, 'main/privacy_policy.html')
-
+
 def cookie_policy(request):
     return render(request, 'main/cookie_policy.html')
 
@@ -134,4 +131,4 @@ def robots_txt(request):
     while lines and not lines[-1].strip():
         lines.pop()
     lines += ['', f"Sitemap: {request.build_absolute_uri(reverse('sitemap'))}"]
-    return HttpResponse('\n'.join(lines) + '\n', content_type='text/plain; charset=utf-8')
+    return HttpResponse('\n'.join(lines) + '\n', content_type='text/plain; charset=utf-8')

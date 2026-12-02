@@ -56,9 +56,49 @@ class QueryCountTests(TestCase):
     def test_category_resources(self):
         self.assert_queries(2, 'resources:category_resources', 9201)
 
-    def test_home_skips_adverts_while_carousel_is_off(self):
-        with self.assertNumQueries(1):  # announcements only
+    def test_home_queries(self):
+        with self.assertNumQueries(2):  # live adverts, announcements
             self.client.get(reverse('home'))
+
+    def test_home_hides_empty_advert_panel(self):
+        self.assertNotContains(self.client.get(reverse('home')), 'id="advertsCarousel"')
+
+    def test_home_shows_live_advert(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from main.models import Advertisement
+        now = timezone.now()
+        live = dict(image='adverts/x.png', url='https://example.com',
+                    start_date=now - timedelta(days=1), end_date=now + timedelta(days=1))
+        Advertisement.objects.create(title='Live ad', sponsor_name='Acme', **live)
+        Advertisement.objects.create(title='Expired ad', url='https://example.com', image='adverts/y.png',
+                                     start_date=now - timedelta(days=3), end_date=now - timedelta(days=2))
+        response = self.client.get(reverse('home'))
+        self.assertContains(response, 'Live ad')
+        self.assertContains(response, 'Sponsored · Acme')
+        self.assertNotContains(response, 'Expired ad')
+
+    def test_advert_without_url_is_image_only(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from main.models import Advertisement
+        now = timezone.now()
+        Advertisement.objects.create(title='No link ad', image='adverts/z.png',
+                                     start_date=now - timedelta(days=1), end_date=now + timedelta(days=1))
+        response = self.client.get(reverse('home'))
+        self.assertContains(response, 'No link ad')
+        self.assertNotContains(response, 'rel="noopener sponsored"')
+
+    def test_board_folds_when_advert_has_no_image(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from main.models import Advertisement
+        now = timezone.now()
+        Advertisement.objects.create(title='Imageless ad', url='https://example.com',
+                                     start_date=now - timedelta(days=1), end_date=now + timedelta(days=1))
+        response = self.client.get(reverse('home'))
+        self.assertNotContains(response, 'Imageless ad')
+        self.assertNotContains(response, 'id="advertsCarousel"')
 
 
 class NotificationPollingTests(TestCase):
@@ -205,7 +245,12 @@ class StaticFileTests(TestCase):
         """With the manifest storage a missing file is a 500 in production."""
         base = Path(settings.BASE_DIR)
         template_dirs = [Path(d) for d in settings.TEMPLATES[0]['DIRS']]
-        template_dirs += [Path(d) for d in get_app_template_dirs('templates') if Path(d).is_relative_to(base)]
+        # Only our own apps: a virtualenv inside the project (.venv) also sits
+        # under BASE_DIR, and third-party templates are not ours to check.
+        template_dirs += [
+            Path(d) for d in get_app_template_dirs('templates')
+            if Path(d).is_relative_to(base) and 'site-packages' not in Path(d).parts
+        ]
         missing = []
         for template in {t for d in template_dirs if d.exists() for t in d.rglob('*.html')}:
             text = template.read_text(encoding='utf-8', errors='replace')

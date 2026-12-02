@@ -2,8 +2,15 @@ from django.db import models
 
 class Advertisement(models.Model):
     title = models.CharField(max_length=100)
-    image = models.ImageField(upload_to='adverts/')
-    url = models.URLField()
+    image = models.ImageField(
+        upload_to='adverts/', blank=True,
+        help_text="Optional; an advert with no image is not shown. Recommended 2400 × 640 px (3.75:1). Keep text and logos in the centre; "
+                  "the board is 1200 × 320 on desktop and narrower on phones.",
+    )
+    url = models.URLField(
+        blank=True,
+        help_text="Optional. Where the advert links to; leave blank for an image-only slide.",
+    )
     sponsor_name = models.CharField(
         max_length=100, blank=True,
         help_text="Required for paid adverts: the slide is labelled \"Sponsored · <name>\". "
