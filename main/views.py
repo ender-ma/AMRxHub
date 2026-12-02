@@ -33,7 +33,7 @@ def all_announcements(request):
     return render(request, 'main/all_announcements.html', {'announcements': announcements})
 
 def about(request):
-    team_members = TeamMember.objects.all()
+    team_members = TeamMember.objects.filter(is_active=True)  # Meta.ordering: order, then name
     return render(request, 'main/about.html', {'team_members': team_members}) 
  
 def help(request):  

@@ -25,7 +25,7 @@
     <div class="list-grid">
         {% for item in category.published_items %}
             {% if item.pdf_file %}
-            <a href="{{ item.pdf_file.url }}" download class="list-card" title="Download PDF: {{ item.title }}">
+            <a href="{% url 'resources:resource_access' item.pk %}" download class="list-card" title="Download PDF: {{ item.title }}">
                 <div class="card-icon"><i class="fas fa-file-pdf"></i></div>
                 <div class="list-card-body">
                     <h3>{{ item.title }}</h3>
@@ -34,7 +34,7 @@
                 </div>
             </a>
             {% elif item.link %}
-            <a href="{{ item.link }}" target="_blank" rel="noopener" class="list-card" title="{{ item.title }}">
+            <a href="{% url 'resources:resource_access' item.pk %}" target="_blank" rel="noopener" class="list-card" title="{{ item.title }}">
                 <div class="card-icon"><i class="{{ item.link_icon|default:'fas fa-link' }}"></i></div>
                 <div class="list-card-body">
                     <h3>{{ item.title }}</h3>

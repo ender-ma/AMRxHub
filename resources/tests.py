@@ -1,5 +1,3 @@
-from unittest import expectedFailure
-
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -14,11 +12,11 @@ class ResourcePageTests(TestCase):
         self.assertContains(self.client.get(reverse('resources:resources_list')), 'Surveillance Reports')
         self.assertContains(self.client.get(reverse('resources:category_resources', args=[9201])), 'GLASS Report')
 
-    # Known bug: resources/resource_detail.html does not exist, so this page
-    # (linked from the search catalog API) errors. Remove once it is added.
-    @expectedFailure
     def test_detail_page(self):
-        self.assertContains(self.client.get(reverse('resources:resource_detail', args=[9301])), 'GLASS Report')
+        # Linked from the site search; it used to 500 for lack of a template
+        response = self.client.get(reverse('resources:resource_detail', args=[9301]))
+        self.assertContains(response, 'GLASS Report')
+        self.assertContains(response, reverse('resources:resource_access', args=[9301]))
 
     def test_missing_resource_returns_404(self):
         self.assertEqual(self.client.get(reverse('resources:resource_detail', args=[1])).status_code, 404)

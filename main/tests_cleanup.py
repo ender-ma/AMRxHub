@@ -37,6 +37,7 @@ class ContentSecurityPolicyTests(TestCase):
         response = self.client.get(reverse('home'))
         self.assertNotIn('Content-Security-Policy', response.headers)  # nothing is enforced yet
         policy = response['Content-Security-Policy-Report-Only']
+        self.assertIn('connect-src \'self\' https://cloud.umami.is https://gateway.umami.is', policy)
         for part in ("default-src 'self'", "'unsafe-inline'", 'https://cloud.umami.is', 'report-uri /csp-report/',
                      "frame-ancestors 'none'", 'https://accounts.google.com'):
             self.assertIn(part, policy)
