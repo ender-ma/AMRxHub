@@ -56,7 +56,7 @@ class ResourceItem(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True, null=True)
     updated_at = models.DateTimeField(auto_now=True, null=True)
-
+    click_count = models.IntegerField(default=0)
 
     def __str__(self):
         return self.title
@@ -64,6 +64,22 @@ class ResourceItem(models.Model):
     @property
     def is_approved(self):
         return self.approval_status == 'approved'
+
+class ResourceClick(models.Model):
+    """One anonymous click on a resource's link or PDF.
+
+    No IP address or account is stored. Unique visitors are counted with the
+    same random daily value as tool clicks (see tools/tracking.py).
+    """
+    resource = models.ForeignKey(ResourceItem, on_delete=models.CASCADE, related_name='clicks')
+    visitor_hash = models.CharField(max_length=64, blank=True, db_index=True)
+    timestamp = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = "Resource Click"
+        verbose_name_plural = "Resource Clicks"
+        indexes = [models.Index(fields=['resource', 'timestamp'])]
+
 
 class Resource(models.Model):
     title = models.CharField(max_length=255)

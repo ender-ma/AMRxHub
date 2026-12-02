@@ -275,6 +275,8 @@ UMAMI_SCRIPT_URL = os.environ.get("UMAMI_SCRIPT_URL", "https://cloud.umami.is/sc
 _umami = urlparse(UMAMI_SCRIPT_URL)
 UMAMI_ORIGIN = f"{_umami.scheme}://{_umami.netloc}" if _umami.scheme and _umami.netloc else None
 _analytics = [UMAMI_ORIGIN] if UMAMI_ORIGIN else []
+# Umami Cloud loads its script from cloud.umami.is but sends events to gateway.umami.is
+_analytics_connect = _analytics + (["https://gateway.umami.is"] if _umami.netloc == "cloud.umami.is" else [])
 
 CONTENT_SECURITY_POLICY_REPORT_ONLY = {
     "DIRECTIVES": {
@@ -284,7 +286,7 @@ CONTENT_SECURITY_POLICY_REPORT_ONLY = {
         "style-src": ["'self'", "'unsafe-inline'"],
         "img-src": ["'self'", "data:", "https://res.cloudinary.com"],
         "font-src": ["'self'", "data:"],
-        "connect-src": ["'self'", *_analytics],
+        "connect-src": ["'self'", *_analytics_connect],
         "frame-src": ["https://www.youtube.com", "https://www.youtube-nocookie.com"],
         "form-action": ["'self'", "https://accounts.google.com"],
         "frame-ancestors": ["'none'"],
@@ -428,7 +430,7 @@ CACHES = {
     }
 }
 # Data every Gunicorn worker must see: rate limits and de-duplication.
-# The table is created by `python manage.py createcachetable`.
+# The table is created by migration main/0010 (or `python manage.py createcachetable`).
 CACHES["shared"] = {
     "BACKEND": "django.core.cache.backends.db.DatabaseCache",
     "LOCATION": "amrx_shared_cache",

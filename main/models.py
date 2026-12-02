@@ -38,6 +38,11 @@ class TeamMember(models.Model):
     description = models.TextField()
     photo = models.ImageField(upload_to='team_photos/', blank=True, null=True)
     email = models.EmailField(blank=True, null=True)
+    order = models.IntegerField(default=0, db_index=True, help_text="Lower numbers show first on the About page")
+    is_active = models.BooleanField(default=True, help_text="Untick to hide this member without deleting them")
+
+    class Meta:
+        ordering = ['order', 'name']
 
     def __str__(self):
         return self.name

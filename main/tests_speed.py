@@ -1,5 +1,6 @@
 """Phase 3: query counts, background email, start-up config and static files."""
 import importlib.util
+import io
 import json
 import os
 import re
@@ -172,6 +173,19 @@ class StartupConfigTests(TestCase):
         with mock.patch.dict(os.environ, {'SITE_DOMAIN': ''}):
             call_command('setup_oauth', stdout=open(os.devnull, 'w'))
         self.assertEqual(Site.objects.get(pk=1).domain, 'amrxhub.helixbiogeninstitute.org')
+
+    @override_settings(SITE_ID=1)
+    def test_setup_oauth_does_not_crash_when_another_site_has_the_domain(self):
+        Site.objects.filter(pk=1).update(domain='example.com')
+        other = Site.objects.create(domain='amrxhub.helixbiogeninstitute.org', name='AMRx Hub')
+        out = io.StringIO()
+        with mock.patch.dict(os.environ, {'SITE_DOMAIN': ''}):
+            call_command('setup_oauth', stdout=out)
+        self.assertIn(f'Set the SITE_ID environment variable to {other.pk}', out.getvalue())
+        self.assertEqual(Site.objects.get(pk=1).domain, 'example.com')
+        with override_settings(SITE_ID=other.pk), mock.patch.dict(os.environ, {'SITE_DOMAIN': ''}):
+            call_command('setup_oauth', stdout=io.StringIO())
+        self.assertEqual(Site.objects.get(pk=other.pk).domain, 'amrxhub.helixbiogeninstitute.org')
 
     def test_neon_pooler_disables_server_side_cursors(self):
         code = ('import django, os; os.environ["DJANGO_SETTINGS_MODULE"]="main.settings"; '

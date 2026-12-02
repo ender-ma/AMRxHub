@@ -1,0 +1,46 @@
+{% extends "main_layout.html" %}
+
+{% block title %}{{ resource.title }} - Resources{% endblock %}
+
+{% block hero_class %}page-hero--compact{% endblock %}
+{% block hero_label %}<i class="{{ resource.category.icon|default:'fas fa-book' }}"></i> Resource Details{% endblock %}
+{% block hero_title %}{{ resource.title }}{% endblock %}
+{% block hero_text %}{{ resource.description|truncatewords:30 }}{% endblock %}
+
+{% block content %}
+<div class="section-top">
+    <a href="{% url 'resources:category_resources' resource.category.pk %}" class="pill">{{ resource.category.name }}</a>
+
+    <a href="{% url 'resources:category_resources' resource.category.pk %}" class="back-button">
+        <i class="fas fa-arrow-left"></i> {{ resource.category.name }}
+    </a>
+</div>
+
+<article class="detail-card">
+    <div class="detail-section">
+        <h3>Description</h3>
+        <p>{{ resource.description|linebreaksbr }}</p>
+    </div>
+
+    {% if resource.image %}
+    <div class="detail-section">
+        <img src="{{ resource.image.url }}" alt="{{ resource.title }}" class="detail-image">
+    </div>
+    {% endif %}
+
+    <div class="detail-section detail-actions">
+        {% if resource.pdf_file %}
+            <a href="{% url 'resources:resource_access' resource.pk %}" download class="nav-button">
+                <i class="fas fa-download"></i> Download PDF
+            </a>
+        {% elif resource.link %}
+            <a href="{% url 'resources:resource_access' resource.pk %}" target="_blank" rel="noopener" class="nav-button">
+                <i class="{{ resource.link_icon|default:'fas fa-external-link-alt' }}"></i> {{ resource.link_text|default:"View resource" }}
+            </a>
+        {% endif %}
+        <a href="{% url 'resources:category_resources' resource.category.pk %}" class="nav-button-outline">
+            More {{ resource.category.name }} resources
+        </a>
+    </div>
+</article>
+{% endblock %}

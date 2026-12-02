@@ -1,7 +1,10 @@
 from django.contrib import admin
+from django.db.models import Count, Q
 from django.utils import timezone
 from django.utils.html import format_html
-from .models import ResourceCategory, ResourceItem
+from .models import ResourceCategory, ResourceClick, ResourceItem
+from .tracking import click_statistics
+from tools.tracking import period_starts
 
 AUDIT_FIELDS = ['added_by', 'created_at', 'updated_by', 'updated_at', 'approved_by', 'approved_at']
 
@@ -54,9 +57,24 @@ class ResourceCategoryAdmin(admin.ModelAdmin):
 
 @admin.register(ResourceItem)
 class ResourceItemAdmin(admin.ModelAdmin):
-    list_display = ('title', 'category', 'display_image', 'has_pdf', 'approval_status', 'approved_by', 'updated_by')
-    fields = ('category', 'title', 'description', 'link', 'link_text', 'link_icon', 'pdf_file', 'image', 'image_preview', 'pdf_preview', 'approval_status', 'is_active', *AUDIT_FIELDS)
-    readonly_fields = ['image_preview', 'pdf_preview'] + AUDIT_FIELDS
+    list_display = ('title', 'category', 'display_image', 'has_pdf', 'approval_status', 'clicks_7d', 'clicks_30d', 'click_count', 'approved_by', 'updated_by')
+    fields = ('category', 'title', 'description', 'link', 'link_text', 'link_icon', 'pdf_file', 'image', 'image_preview', 'pdf_preview', 'approval_status', 'is_active', *AUDIT_FIELDS, 'click_count')
+    readonly_fields = ['image_preview', 'pdf_preview'] + AUDIT_FIELDS + ['click_count']
+
+    def get_queryset(self, request):
+        starts = period_starts()
+        return super().get_queryset(request).annotate(
+            clicks_7d=Count('clicks', filter=Q(clicks__timestamp__gte=starts['week']), distinct=True),
+            clicks_30d=Count('clicks', filter=Q(clicks__timestamp__gte=starts['month']), distinct=True),
+        )
+
+    @admin.display(description='Clicks (7d)', ordering='clicks_7d')
+    def clicks_7d(self, obj):
+        return obj.clicks_7d
+
+    @admin.display(description='Clicks (30d)', ordering='clicks_30d')
+    def clicks_30d(self, obj):
+        return obj.clicks_30d
 
     def save_model(self, request, obj, form, change):
         stamp_audit(obj, request.user, form.changed_data)
@@ -85,3 +103,30 @@ class ResourceItemAdmin(admin.ModelAdmin):
             return format_html('<a href="{}" target="_blank" class="button">View PDF</a>', obj.pdf_file.url)
         return "No PDF file uploaded"
     pdf_preview.short_description = 'PDF Preview'
+
+
+
+@admin.register(ResourceClick)
+class ResourceClickAdmin(admin.ModelAdmin):
+    change_list_template = 'admin/resources/resourceclick/change_list.html'
+    list_display = ['resource', 'resource_category', 'timestamp']
+    list_filter = ['timestamp', 'resource__category']
+    search_fields = ['resource__title']
+    date_hierarchy = 'timestamp'
+    list_select_related = ['resource__category']
+    fields = ['resource', 'timestamp']
+    readonly_fields = ['resource', 'timestamp']
+
+    @admin.display(description='Category', ordering='resource__category__name')
+    def resource_category(self, obj):
+        return obj.resource.category
+
+    def changelist_view(self, request, extra_context=None):
+        extra_context = {**(extra_context or {}), 'stats': click_statistics()}
+        return super().changelist_view(request, extra_context=extra_context)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

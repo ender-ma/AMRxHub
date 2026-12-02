@@ -1,5 +1,7 @@
 """Anonymous tool-click tracking and the statistics built on it.
 
+resources.tracking reuses the visitor hash, so both share one daily salt.
+
 No IP address or account is stored. Unique visitors are counted with a random
 daily value that is destroyed after a day.
 """
@@ -47,23 +49,23 @@ def daily_salt(day=None):
     return salt
 
 
-def _visitor_hash(request):
+def visitor_hash(request):
     """sha256(daily salt + IP + browser). Once the day's salt is destroyed,
     nobody can link the hash back to a visitor, and the IP is never stored."""
     raw = daily_salt() + client_ip(request) + request.META.get('HTTP_USER_AGENT', '')
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
-def _is_bot(request):
+def is_bot(request):
     agent = request.META.get('HTTP_USER_AGENT', '').lower()
     return not agent or any(marker in agent for marker in BOT_MARKERS)
 
 
 def record_tool_click(request, tool):
     """Record an anonymous click. Returns True if it was counted."""
-    if _is_bot(request):
+    if is_bot(request):
         return False
-    visitor = _visitor_hash(request)
+    visitor = visitor_hash(request)
     # Shared cache, so every worker agrees on what counts as a repeat
     if not caches['shared'].add(f'tool-click:{tool.pk}:{visitor}', True, timeout=DEDUPE_SECONDS):
         return False
