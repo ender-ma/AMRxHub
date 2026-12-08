@@ -1,18 +1,69 @@
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
+
+from main.slugs import category_slug_taken, unique_slug
+
+
+class PublicResourceCategoryManager(models.Manager):
+    """Active resource categories: the only ones the public API and export show."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(is_active=True)
+
+
+class PublicResourceItemManager(models.Manager):
+    """Approved, active resources in an active category, with their category loaded.
+
+    The public API and the catalogue export read resources only through this.
+    """
+
+    def get_queryset(self):
+        return (
+            super().get_queryset()
+            .filter(approval_status='approved', is_active=True, category__is_active=True)
+            .select_related('category')
+        )
+
 
 class ResourceCategory(models.Model):
     name = models.CharField(max_length=100, db_index=True)
+    slug = models.SlugField(
+        max_length=120, unique=True, blank=True,
+        help_text="Public identifier used by the API. Filled in from the name and never changed afterwards.",
+    )
     icon = models.CharField(max_length=50, help_text="FontAwesome icon class, e.g. 'fas fa-book'")
     description = models.TextField(blank=True)
     is_active = models.BooleanField(default=True, db_index=True)
 
+    # Declared first so it stays the default manager and the admin sees every category
+    objects = models.Manager()
+    public = PublicResourceCategoryManager()
+
     def __str__(self):
         return self.name
+
+    def clean(self):
+        super().clean()
+        if self.slug and category_slug_taken(self.slug, self):
+            raise ValidationError({'slug': 'A tool or resource category already uses this slug.'})
+
+    def save(self, *args, **kwargs):
+        taken = lambda s: category_slug_taken(s, self)
+        # A new record (including a copy saved with pk=None) never reuses a slug
+        if not self.slug or (self.pk is None and taken(self.slug)):
+            self.slug = unique_slug(self.name, 120, taken, 'category')
+        elif taken(self.slug):
+            raise ValidationError({'slug': 'A tool or resource category already uses this slug.'})
+        super().save(*args, **kwargs)
 
 class ResourceItem(models.Model):
     category = models.ForeignKey(ResourceCategory, related_name='items', on_delete=models.CASCADE)
     title = models.CharField(max_length=200, db_index=True)
+    slug = models.SlugField(
+        max_length=220, unique=True, blank=True,
+        help_text="Public identifier used by the API. Filled in from the title and never changed afterwards.",
+    )
     description = models.TextField()
     link = models.URLField(blank=True)
     link_text = models.CharField(max_length=100, blank=True)
@@ -58,8 +109,19 @@ class ResourceItem(models.Model):
     updated_at = models.DateTimeField(auto_now=True, null=True)
     click_count = models.IntegerField(default=0)
 
+    # Declared first so it stays the default manager and the admin sees every resource
+    objects = models.Manager()
+    public = PublicResourceItemManager()
+
     def __str__(self):
         return self.title
+
+    def save(self, *args, **kwargs):
+        taken = lambda s: ResourceItem.objects.filter(slug=s).exclude(pk=self.pk).exists()
+        # A new record (including a copy saved with pk=None) never reuses a slug
+        if not self.slug or (self.pk is None and taken(self.slug)):
+            self.slug = unique_slug(self.title, 220, taken, 'resource')
+        super().save(*args, **kwargs)
 
     @property
     def is_approved(self):

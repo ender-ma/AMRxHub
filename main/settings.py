@@ -89,6 +89,10 @@ INSTALLED_APPS = [
     "anymail",
     "axes",
     "csp",
+    "rest_framework",
+    "django_filters",
+    "corsheaders",
+    "api",
 ]
 
 AUTH_USER_MODEL = "authentication.CustomUser"
@@ -97,6 +101,8 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    # Adds CORS headers to /api/v1/ only (CORS_URLS_REGEX); must sit above CommonMiddleware
+    "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -438,6 +444,48 @@ CACHES["shared"] = {
     # would drop today's click salt and live rate-limit counters.
     "OPTIONS": {"MAX_ENTRIES": 100000},
 }
+# The public API's throttle counters and cached responses. Kept apart from
+# "shared" so a flood of cached API pages can never make Django cull the site's
+# rate-limit counters or click salt. The table is created by migration
+# api/0001 (or `python manage.py createcachetable`).
+CACHES["api"] = {
+    "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+    "LOCATION": "amrx_api_cache",
+    "OPTIONS": {"MAX_ENTRIES": 50000},
+}
+
+
+# -----------------------------------------------------------------------------
+# Public API (/api/v1/, the `api` app)
+# -----------------------------------------------------------------------------
+# Public address of the site, used for each record's `page_url` in the API and
+# the catalogue export. Set it on staging so links point at staging.
+SITE_BASE_URL = (
+    os.environ.get("SITE_BASE_URL", "").strip().rstrip("/")
+    or "https://amrxhub.helixbiogeninstitute.org"
+)
+
+API_CACHE_ALIAS = "api"
+API_CACHE_SECONDS = 600
+
+REST_FRAMEWORK = {
+    # Rates for the API's throttles (api/throttling.py), per client IP
+    "DEFAULT_THROTTLE_RATES": {
+        "api_burst": os.environ.get("API_THROTTLE_BURST", "").strip() or "60/minute",
+        "api_sustained": os.environ.get("API_THROTTLE_SUSTAINED", "").strip() or "5000/day",
+    },
+    # The throttles identify clients by X-Real-IP, which Railway's edge sets.
+    # Without that header DRF falls back to REMOTE_ADDR; 0 stops it ever
+    # trusting the client-supplied X-Forwarded-For.
+    "NUM_PROXIES": 0,
+}
+
+# CORS (django-cors-headers): any site may read the API from a browser, without
+# cookies. No other path gets CORS headers.
+CORS_URLS_REGEX = r"^/api/v1/.*$"
+CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOW_METHODS = ["GET", "OPTIONS"]
+CORS_ALLOW_CREDENTIALS = False
 
 
 # -----------------------------------------------------------------------------

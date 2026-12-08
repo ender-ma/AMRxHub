@@ -26,6 +26,7 @@ admin.site.password_reset_complete = None
 
 urlpatterns = [
     path("api/search-catalog/", api.search_catalog, name="search_catalog"),
+    path("api/v1/", include("api.urls", namespace="api")),
     path('auth/', include('authentication.urls')),
     path('accounts/', include('allauth.urls')),  # Include Allauth URLs for social authentication
     path('profile/', include('profil.urls')),  # Updated to use profil app

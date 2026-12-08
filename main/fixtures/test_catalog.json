@@ -4,6 +4,7 @@
     "pk": 9001,
     "fields": {
       "name": "Escherichia coli",
+      "slug": "escherichia-coli",
       "description": "Tools for analysing resistance in E. coli.",
       "detailed_description": "",
       "icon": "fas fa-bacterium",
@@ -20,6 +21,7 @@
     "pk": 9002,
     "fields": {
       "name": "Resistance Gene Detection",
+      "slug": "resistance-gene-detection",
       "description": "Identify antimicrobial resistance genes in sequence data.",
       "detailed_description": "",
       "icon": "fas fa-dna",
@@ -36,6 +38,7 @@
     "pk": 9101,
     "fields": {
       "name": "ResFinder",
+      "slug": "resfinder",
       "short_description": "Identifies acquired resistance genes and chromosomal mutations.",
       "description": "Web service that identifies acquired antimicrobial resistance genes and chromosomal point mutations in sequenced isolates.",
       "category": 9002,
@@ -56,6 +59,7 @@
     "pk": 9102,
     "fields": {
       "name": "AMRFinderPlus",
+      "slug": "amrfinderplus",
       "short_description": "Finds resistance genes and point mutations in protein or nucleotide sequences.",
       "description": "NCBI tool that identifies antimicrobial resistance genes, stress response and virulence genes, and resistance-associated point mutations.",
       "category": 9002,
@@ -75,6 +79,7 @@
     "pk": 9103,
     "fields": {
       "name": "Pending Example Tool",
+      "slug": "pending-example-tool",
       "short_description": "Submitted but not yet reviewed.",
       "description": "Should never be visible to the public.",
       "category": 9002,
@@ -93,6 +98,7 @@
     "pk": 9104,
     "fields": {
       "name": "Retired Example Tool",
+      "slug": "retired-example-tool",
       "short_description": "Approved but switched off.",
       "description": "Should never be visible to the public.",
       "category": 9002,
@@ -111,6 +117,7 @@
     "pk": 9201,
     "fields": {
       "name": "Surveillance Reports",
+      "slug": "surveillance-reports",
       "icon": "fas fa-chart-line",
       "description": "National and global AMR surveillance publications.",
       "is_active": true
@@ -122,6 +129,7 @@
     "fields": {
       "category": 9201,
       "title": "GLASS Report",
+      "slug": "glass-report",
       "description": "WHO Global Antimicrobial Resistance and Use Surveillance System report.",
       "link": "https://www.who.int/initiatives/glass",
       "link_text": "Open report",
