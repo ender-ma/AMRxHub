@@ -1,3 +1,4 @@
+from django.urls import path
 from rest_framework.routers import DefaultRouter
 
 from . import views
@@ -11,4 +12,9 @@ router.register("resources", views.ResourceViewSet, basename="resource")
 router.register("categories", views.CategoryViewSet, basename="category")
 router.register("organisms", views.OrganismViewSet, basename="organism")
 
-urlpatterns = router.urls
+urlpatterns = [
+    path("schema/", views.SchemaView.as_view(), name="schema"),
+    path("docs/", views.SwaggerView.as_view(url_name="api:schema"), name="docs"),
+    path("redoc/", views.RedocView.as_view(url_name="api:schema"), name="redoc"),
+    *router.urls,
+]

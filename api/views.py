@@ -15,7 +15,10 @@ from django.http import Http404
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import cache_page
 from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.utils import extend_schema, extend_schema_view
+from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 from rest_framework import routers, viewsets
+from rest_framework.exceptions import NotFound
 from rest_framework.filters import SearchFilter
 from rest_framework.permissions import AllowAny
 from rest_framework.renderers import JSONRenderer
@@ -26,6 +29,9 @@ from tools.models import Tool, ToolCategory
 from .filters import ResourceFilter, ToolFilter
 from .pagination import APIPagination
 from .renderers import PublicBrowsableAPIRenderer
+from .schema import (
+    BAD_FILTER, NOT_FOUND, PAGE, PAGE_SIZE, RESOURCE_PARAMETERS, SLUG, THROTTLED, TOOL_PARAMETERS,
+)
 from .serializers import CategorySerializer, ResourceSerializer, ToolSerializer
 from .throttling import BurstRateThrottle, SustainedRateThrottle
 
@@ -44,10 +50,15 @@ def public_resource_categories():
 api_cache = cache_page(settings.API_CACHE_SECONDS, cache=settings.API_CACHE_ALIAS)
 
 
-class PublicAPIMixin:
+class PublicAccessMixin:
+    """No authentication, anyone may read, and the API's rate limits apply."""
+
     authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = [BurstRateThrottle, SustainedRateThrottle]
+
+
+class PublicAPIMixin(PublicAccessMixin):
     renderer_classes = [JSONRenderer, PublicBrowsableAPIRenderer]
 
 
@@ -67,7 +78,29 @@ class PublicAPIViewSet(PublicAPIMixin, viewsets.ReadOnlyModelViewSet):
     def retrieve(self, request, *args, **kwargs):
         return super().retrieve(request, *args, **kwargs)
 
+    def get_object(self):
+        try:
+            return super().get_object()
+        except Http404:
+            raise NotFound()  # "Not found.", without naming the model
 
+
+def documented(tag, serializer, list_summary, retrieve_summary, list_parameters, filters=True):
+    list_responses = {200: serializer, 400: BAD_FILTER, 429: THROTTLED}
+    if not filters:
+        del list_responses[400]
+    return extend_schema_view(
+        list=extend_schema(
+            tags=[tag], summary=list_summary, parameters=list_parameters, responses=list_responses,
+        ),
+        retrieve=extend_schema(
+            tags=[tag], summary=retrieve_summary, parameters=[SLUG],
+            responses={200: serializer, 404: NOT_FOUND, 429: THROTTLED},
+        ),
+    )
+
+
+@documented("Tools", ToolSerializer, "List tools", "Get one tool", TOOL_PARAMETERS)
 class ToolViewSet(PublicAPIViewSet):
     """Approved tools in the AMRx Hub catalogue."""
 
@@ -80,6 +113,7 @@ class ToolViewSet(PublicAPIViewSet):
         return Tool.public.order_by(Lower("name"), "slug")
 
 
+@documented("Resources", ResourceSerializer, "List resources", "Get one resource", RESOURCE_PARAMETERS)
 class ResourceViewSet(PublicAPIViewSet):
     """Approved resources in the AMRx Hub catalogue."""
 
@@ -92,6 +126,8 @@ class ResourceViewSet(PublicAPIViewSet):
         return ResourceItem.public.order_by(Lower("title"), "slug")
 
 
+@documented("Categories", CategorySerializer, "List tool and resource categories", "Get one category",
+            [PAGE, PAGE_SIZE], filters=False)
 class CategoryViewSet(PublicAPIViewSet):
     """Active tool and resource categories. `kind` says which."""
 
@@ -113,6 +149,8 @@ class CategoryViewSet(PublicAPIViewSet):
         return category
 
 
+@documented("Categories", CategorySerializer, "List organism-specific tool categories", "Get one organism category",
+            [PAGE, PAGE_SIZE], filters=False)
 class OrganismViewSet(PublicAPIViewSet):
     """Active organism-specific tool categories."""
 
@@ -120,3 +158,18 @@ class OrganismViewSet(PublicAPIViewSet):
 
     def get_queryset(self):
         return public_tool_categories().filter(category_type="organism").order_by(Lower("name"), "slug")
+
+
+# OpenAPI schema and its documentation pages. The UI files come from
+# drf-spectacular-sidecar (static files), not a CDN.
+@method_decorator(api_cache, name="get")
+class SchemaView(PublicAccessMixin, SpectacularAPIView):
+    pass
+
+
+class SwaggerView(PublicAccessMixin, SpectacularSwaggerView):
+    pass
+
+
+class RedocView(PublicAccessMixin, SpectacularRedocView):
+    template_name = "api/redoc.html"  # without Google Fonts

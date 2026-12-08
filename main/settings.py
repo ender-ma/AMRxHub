@@ -92,6 +92,8 @@ INSTALLED_APPS = [
     "rest_framework",
     "django_filters",
     "corsheaders",
+    "drf_spectacular",
+    "drf_spectacular_sidecar",  # Swagger UI and ReDoc files, served locally rather than from a CDN
     "api",
 ]
 
@@ -478,6 +480,37 @@ REST_FRAMEWORK = {
     # Without that header DRF falls back to REMOTE_ADDR; 0 stops it ever
     # trusting the client-supplied X-Forwarded-For.
     "NUM_PROXIES": 0,
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+# Licence of the catalogue metadata served by the API and the bulk export.
+# Not decided yet (CC0 or CC BY 4.0). The schema, docs/API.md (checked by a
+# test) and the export all read it from here, so change it only here. It is
+# deliberately not an environment variable: the committed openapi.yaml, docs
+# and export files must match what the live site says.
+METADATA_LICENCE = "To be confirmed"
+
+API_VERSION = "v1"
+
+# OpenAPI schema (drf-spectacular). openapi.yaml at the repository root is
+# generated from this; api/tests_schema.py fails if it is out of date.
+SPECTACULAR_SETTINGS = {
+    "TITLE": "AMRx Hub API",
+    "DESCRIPTION": (
+        "Read-only access to the AMRx Hub catalogue of antimicrobial resistance (AMR) "
+        "tools and resources. No key is needed. Requests are rate limited per IP address; "
+        "see docs/API.md for limits, examples and the licence for the metadata."
+    ),
+    "VERSION": API_VERSION,
+    # Fixed values, not CONTACT_EMAIL / SITE_BASE_URL, so openapi.yaml is the same everywhere
+    "CONTACT": {"name": "AMRx Hub", "email": "amrtool344@gmail.com", "url": "https://amrxhub.helixbiogeninstitute.org"},
+    "LICENSE": {"name": f"Metadata licence: {METADATA_LICENCE}"},
+    "SCHEMA_PATH_PREFIX": r"/api/v1",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": False,
+    "SWAGGER_UI_DIST": "SIDECAR",
+    "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
+    "REDOC_DIST": "SIDECAR",
 }
 
 # CORS (django-cors-headers): any site may read the API from a browser, without

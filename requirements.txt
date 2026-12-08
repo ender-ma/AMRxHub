@@ -24,3 +24,5 @@ redis==8.1.0
 djangorestframework==3.18.3
 django-filter==26.2
 django-cors-headers==4.9.0
+drf-spectacular[sidecar]==0.30.0
+drf-spectacular-sidecar==2026.10.1
