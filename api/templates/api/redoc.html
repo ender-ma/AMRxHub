@@ -1,0 +1,14 @@
+{% extends "drf_spectacular/redoc.html" %}
+{% comment %}
+drf-spectacular's ReDoc page with Google Fonts removed: no request leaves
+AMRx Hub, so visitors' IP addresses aren't sent to Google. ReDoc falls back
+to the browser's own sans-serif font.
+{% endcomment %}
+{% block head %}
+<title>{{ title|default:"Redoc" }}</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; padding: 0; }
+</style>
+{% endblock head %}

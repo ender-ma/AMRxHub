@@ -89,6 +89,12 @@ INSTALLED_APPS = [
     "anymail",
     "axes",
     "csp",
+    "rest_framework",
+    "django_filters",
+    "corsheaders",
+    "drf_spectacular",
+    "drf_spectacular_sidecar",  # Swagger UI and ReDoc files, served locally rather than from a CDN
+    "api",
 ]
 
 AUTH_USER_MODEL = "authentication.CustomUser"
@@ -97,6 +103,8 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    # Adds CORS headers to /api/v1/ only (CORS_URLS_REGEX); must sit above CommonMiddleware
+    "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -438,6 +446,80 @@ CACHES["shared"] = {
     # would drop today's click salt and live rate-limit counters.
     "OPTIONS": {"MAX_ENTRIES": 100000},
 }
+# The public API's throttle counters and cached responses. Kept apart from
+# "shared" so a flood of cached API pages can never make Django cull the site's
+# rate-limit counters or click salt. The table is created by migration
+# api/0001 (or `python manage.py createcachetable`).
+CACHES["api"] = {
+    "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+    "LOCATION": "amrx_api_cache",
+    "OPTIONS": {"MAX_ENTRIES": 50000},
+}
+
+
+# -----------------------------------------------------------------------------
+# Public API (/api/v1/, the `api` app)
+# -----------------------------------------------------------------------------
+# Public address of the site, used for each record's `page_url` in the API and
+# the catalogue export. Set it on staging so links point at staging.
+SITE_BASE_URL = (
+    os.environ.get("SITE_BASE_URL", "").strip().rstrip("/")
+    or "https://amrxhub.helixbiogeninstitute.org"
+)
+
+API_CACHE_ALIAS = "api"
+API_CACHE_SECONDS = 600
+EXPORT_CACHE_SECONDS = 60 * 60  # /api/v1/export/latest.*
+
+REST_FRAMEWORK = {
+    # Rates for the API's throttles (api/throttling.py), per client IP
+    "DEFAULT_THROTTLE_RATES": {
+        "api_burst": os.environ.get("API_THROTTLE_BURST", "").strip() or "60/minute",
+        "api_sustained": os.environ.get("API_THROTTLE_SUSTAINED", "").strip() or "5000/day",
+    },
+    # The throttles identify clients by X-Real-IP, which Railway's edge sets.
+    # Without that header DRF falls back to REMOTE_ADDR; 0 stops it ever
+    # trusting the client-supplied X-Forwarded-For.
+    "NUM_PROXIES": 0,
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+# Licence of the catalogue metadata served by the API and the bulk export.
+# Not decided yet (CC0 or CC BY 4.0). The schema, docs/API.md (checked by a
+# test) and the export all read it from here, so change it only here. It is
+# deliberately not an environment variable: the committed openapi.yaml, docs
+# and export files must match what the live site says.
+METADATA_LICENCE = "To be confirmed"
+
+API_VERSION = "v1"
+
+# OpenAPI schema (drf-spectacular). openapi.yaml at the repository root is
+# generated from this; api/tests_schema.py fails if it is out of date.
+SPECTACULAR_SETTINGS = {
+    "TITLE": "AMRx Hub API",
+    "DESCRIPTION": (
+        "Read-only access to the AMRx Hub catalogue of antimicrobial resistance (AMR) "
+        "tools and resources. No key is needed. Requests are rate limited per IP address; "
+        "see docs/API.md for limits, examples and the licence for the metadata."
+    ),
+    "VERSION": API_VERSION,
+    # Fixed values, not CONTACT_EMAIL / SITE_BASE_URL, so openapi.yaml is the same everywhere
+    "CONTACT": {"name": "AMRx Hub", "email": "amrtool344@gmail.com", "url": "https://amrxhub.helixbiogeninstitute.org"},
+    "LICENSE": {"name": f"Metadata licence: {METADATA_LICENCE}"},
+    "SCHEMA_PATH_PREFIX": r"/api/v1",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": False,
+    "SWAGGER_UI_DIST": "SIDECAR",
+    "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
+    "REDOC_DIST": "SIDECAR",
+}
+
+# CORS (django-cors-headers): any site may read the API from a browser, without
+# cookies. No other path gets CORS headers.
+CORS_URLS_REGEX = r"^/api/v1/.*$"
+CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOW_METHODS = ["GET", "OPTIONS"]
+CORS_ALLOW_CREDENTIALS = False
 
 
 # -----------------------------------------------------------------------------

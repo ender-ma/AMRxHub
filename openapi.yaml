@@ -1,0 +1,810 @@
+openapi: 3.0.3
+info:
+  title: AMRx Hub API
+  version: v1
+  description: Read-only access to the AMRx Hub catalogue of antimicrobial resistance
+    (AMR) tools and resources. No key is needed. Requests are rate limited per IP
+    address; see docs/API.md for limits, examples and the licence for the metadata.
+  contact:
+    name: AMRx Hub
+    email: amrtool344@gmail.com
+    url: https://amrxhub.helixbiogeninstitute.org
+  license:
+    name: 'Metadata licence: To be confirmed'
+paths:
+  /api/v1/categories/:
+    get:
+      operationId: categories_list
+      description: Active tool and resource categories. `kind` says which.
+      summary: List tool and resource categories
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+        description: Page number, starting at 1. Each list response gives the full
+          URL of the `next` and `previous` pages, or null at either end.
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+        description: 'Records per page: 25 by default, at most 100. Larger values
+          are reduced to 100.'
+      tags:
+      - Categories
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCategoryList'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too many requests. Each IP address may make 60 requests a minute
+            and 5,000 a day (the defaults; the live limits may differ). The `Retry-After`
+            header gives the number of seconds to wait before trying again.
+  /api/v1/categories/{slug}/:
+    get:
+      operationId: categories_retrieve
+      description: Active tool and resource categories. `kind` says which.
+      summary: Get one category
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        description: The record's slug, as given in list responses. Slugs never change.
+        required: true
+      tags:
+      - Categories
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No public record has this slug. Records awaiting review, rejected
+            or withdrawn are not public.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too many requests. Each IP address may make 60 requests a minute
+            and 5,000 a day (the defaults; the live limits may differ). The `Retry-After`
+            header gives the number of seconds to wait before trying again.
+  /api/v1/export/latest.csv:
+    get:
+      operationId: export_latest_csv
+      description: |-
+        Every public tool as CSV (UTF-8), one row per tool, sorted by slug. The category becomes
+        `category_slug`, `category_name` and so on, and lists such as `features` are joined with "; ".
+      summary: All tools as CSV
+      tags:
+      - Export
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+          description: Every public tool as CSV, with a header row. Cached for up
+            to an hour.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too many requests. Each IP address may make 60 requests a minute
+            and 5,000 a day (the defaults; the live limits may differ). The `Retry-After`
+            header gives the number of seconds to wait before trying again.
+  /api/v1/export/latest.json:
+    get:
+      operationId: export_latest_json
+      description: |-
+        Every public category, tool and resource in one JSON document, with a header giving the
+        generation time and the licence. Records are sorted by slug. `release` is "latest"; the
+        files for each release are archived in the AMRx Hub repository and on Zenodo.
+      summary: Whole catalogue as JSON
+      tags:
+      - Export
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogueExport'
+          description: The whole public catalogue. Cached for up to an hour.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too many requests. Each IP address may make 60 requests a minute
+            and 5,000 a day (the defaults; the live limits may differ). The `Retry-After`
+            header gives the number of seconds to wait before trying again.
+  /api/v1/organisms/:
+    get:
+      operationId: organisms_list
+      description: Active organism-specific tool categories.
+      summary: List organism-specific tool categories
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+        description: Page number, starting at 1. Each list response gives the full
+          URL of the `next` and `previous` pages, or null at either end.
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+        description: 'Records per page: 25 by default, at most 100. Larger values
+          are reduced to 100.'
+      tags:
+      - Categories
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCategoryList'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too many requests. Each IP address may make 60 requests a minute
+            and 5,000 a day (the defaults; the live limits may differ). The `Retry-After`
+            header gives the number of seconds to wait before trying again.
+  /api/v1/organisms/{slug}/:
+    get:
+      operationId: organisms_retrieve
+      description: Active organism-specific tool categories.
+      summary: Get one organism category
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        description: The record's slug, as given in list responses. Slugs never change.
+        required: true
+      tags:
+      - Categories
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No public record has this slug. Records awaiting review, rejected
+            or withdrawn are not public.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too many requests. Each IP address may make 60 requests a minute
+            and 5,000 a day (the defaults; the live limits may differ). The `Retry-After`
+            header gives the number of seconds to wait before trying again.
+  /api/v1/resources/:
+    get:
+      operationId: resources_list
+      description: Approved resources in the AMRx Hub catalogue.
+      summary: List resources
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: 'Only resources in this category: the slug of a resource category
+          from `/api/v1/categories/`.'
+      - in: query
+        name: page
+        schema:
+          type: integer
+        description: Page number, starting at 1. Each list response gives the full
+          URL of the `next` and `previous` pages, or null at either end.
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+        description: 'Records per page: 25 by default, at most 100. Larger values
+          are reduced to 100.'
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Words to look for, case-insensitively, in the title and description.
+          Every word must match somewhere.
+      tags:
+      - Resources
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedResourceList'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: array
+                  items:
+                    type: string
+          description: A filter value is not allowed, for example an unknown `tool_type`.
+            The body names each parameter with a list of messages.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too many requests. Each IP address may make 60 requests a minute
+            and 5,000 a day (the defaults; the live limits may differ). The `Retry-After`
+            header gives the number of seconds to wait before trying again.
+  /api/v1/resources/{slug}/:
+    get:
+      operationId: resources_retrieve
+      description: Approved resources in the AMRx Hub catalogue.
+      summary: Get one resource
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        description: The record's slug, as given in list responses. Slugs never change.
+        required: true
+      tags:
+      - Resources
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resource'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No public record has this slug. Records awaiting review, rejected
+            or withdrawn are not public.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too many requests. Each IP address may make 60 requests a minute
+            and 5,000 a day (the defaults; the live limits may differ). The `Retry-After`
+            header gives the number of seconds to wait before trying again.
+  /api/v1/tools/:
+    get:
+      operationId: tools_list
+      description: Approved tools in the AMRx Hub catalogue.
+      summary: List tools
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: 'Only tools in this category: the slug of any tool category,
+          organism-specific or general use, from `/api/v1/categories/`.'
+      - in: query
+        name: organism
+        schema:
+          type: string
+        description: 'Only tools for this organism: the slug of an organism-specific
+          category, from `/api/v1/organisms/` (for example `klebsiella-pneumoniae`).
+          A general-use category slug returns no tools.'
+      - in: query
+        name: page
+        schema:
+          type: integer
+        description: Page number, starting at 1. Each list response gives the full
+          URL of the `next` and `previous` pages, or null at either end.
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+        description: 'Records per page: 25 by default, at most 100. Larger values
+          are reduced to 100.'
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Words to look for, case-insensitively, in the name, short description
+          and description. Every word must match somewhere.
+      - in: query
+        name: tool_type
+        schema:
+          type: string
+          enum:
+          - api
+          - database
+          - download
+          - standalone
+          - web
+        description: 'Only tools of this kind: `web` (Web-based Tool); `download`
+          (Downloadable Software); `api` (API Service); `database` (Database/Resource);
+          `standalone` (Standalone Application).'
+      tags:
+      - Tools
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedToolList'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: array
+                  items:
+                    type: string
+          description: A filter value is not allowed, for example an unknown `tool_type`.
+            The body names each parameter with a list of messages.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too many requests. Each IP address may make 60 requests a minute
+            and 5,000 a day (the defaults; the live limits may differ). The `Retry-After`
+            header gives the number of seconds to wait before trying again.
+  /api/v1/tools/{slug}/:
+    get:
+      operationId: tools_retrieve
+      description: Approved tools in the AMRx Hub catalogue.
+      summary: Get one tool
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        description: The record's slug, as given in list responses. Slugs never change.
+        required: true
+      tags:
+      - Tools
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tool'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No public record has this slug. Records awaiting review, rejected
+            or withdrawn are not public.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too many requests. Each IP address may make 60 requests a minute
+            and 5,000 a day (the defaults; the live limits may differ). The `Retry-After`
+            header gives the number of seconds to wait before trying again.
+components:
+  schemas:
+    CatalogueExport:
+      type: object
+      properties:
+        release:
+          type: string
+          description: '"latest" here; the release number in archived files.'
+        generated_at:
+          type: string
+          description: When the export was made, in UTC (ISO 8601).
+        licence:
+          type: string
+          description: Licence of the catalogue metadata.
+        api_version:
+          type: string
+          description: API version whose serializers built the export.
+        counts:
+          $ref: '#/components/schemas/CatalogueExportCounts'
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+        tools:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tool'
+        resources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Resource'
+      required:
+      - api_version
+      - categories
+      - counts
+      - generated_at
+      - licence
+      - release
+      - resources
+      - tools
+    CatalogueExportCounts:
+      type: object
+      properties:
+        categories:
+          type: integer
+        tools:
+          type: integer
+        resources:
+          type: integer
+      required:
+      - categories
+      - resources
+      - tools
+    Category:
+      type: object
+      description: |-
+        A category of tools or of resources. Organism-specific tool categories are also listed
+        at /api/v1/organisms/.
+      properties:
+        slug:
+          type: string
+          readOnly: true
+          description: Identifier for the record in API URLs. Slugs never change,
+            even if the record is renamed.
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          readOnly: true
+        kind:
+          type: string
+          readOnly: true
+          description: '"tool" or "resource".'
+        category_type:
+          type: string
+          nullable: true
+          readOnly: true
+          description: For tool categories, "organism" (organism-specific) or "general"
+            (general use); null for resource categories.
+        description:
+          type: string
+          readOnly: true
+        detailed_description:
+          type: string
+          readOnly: true
+          description: Longer description; empty for resource categories.
+        record_count:
+          type: integer
+          readOnly: true
+          description: Number of public tools or resources in the category.
+        page_url:
+          type: string
+          format: uri
+          readOnly: true
+          description: The category's page on AMRx Hub.
+      required:
+      - category_type
+      - description
+      - detailed_description
+      - kind
+      - name
+      - page_url
+      - record_count
+      - slug
+    CategorySummary:
+      type: object
+      description: The category a tool or resource belongs to.
+      properties:
+        slug:
+          type: string
+          readOnly: true
+          description: Identifier for the record in API URLs. Slugs never change,
+            even if the record is renamed.
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          readOnly: true
+        kind:
+          type: string
+          readOnly: true
+          description: '"tool" or "resource".'
+        category_type:
+          type: string
+          nullable: true
+          readOnly: true
+          description: For tool categories, "organism" (organism-specific) or "general"
+            (general use); null for resource categories.
+      required:
+      - category_type
+      - kind
+      - name
+      - slug
+    Error:
+      type: object
+      properties:
+        detail:
+          type: string
+          description: What went wrong.
+      required:
+      - detail
+    PaginatedCategoryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+          description: Number of records across all pages.
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: https://amrxhub.helixbiogeninstitute.org/api/v1/tools/?page=3
+          description: URL of the next page, or null on the last page.
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: https://amrxhub.helixbiogeninstitute.org/api/v1/tools/?page=1
+          description: URL of the previous page, or null on the first page.
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+    PaginatedResourceList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+          description: Number of records across all pages.
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: https://amrxhub.helixbiogeninstitute.org/api/v1/tools/?page=3
+          description: URL of the next page, or null on the last page.
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: https://amrxhub.helixbiogeninstitute.org/api/v1/tools/?page=1
+          description: URL of the previous page, or null on the first page.
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Resource'
+    PaginatedToolList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+          description: Number of records across all pages.
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: https://amrxhub.helixbiogeninstitute.org/api/v1/tools/?page=3
+          description: URL of the next page, or null on the last page.
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: https://amrxhub.helixbiogeninstitute.org/api/v1/tools/?page=1
+          description: URL of the previous page, or null on the first page.
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tool'
+    Resource:
+      type: object
+      description: A guide, report, dataset or other reference about antimicrobial
+        resistance.
+      properties:
+        slug:
+          type: string
+          readOnly: true
+          description: Identifier for the record in API URLs. Slugs never change,
+            even if the record is renamed.
+          pattern: ^[-a-zA-Z0-9_]+$
+        title:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        link:
+          type: string
+          format: uri
+          readOnly: true
+          description: Where the resource lives; an empty string if it has no link.
+        category:
+          allOf:
+          - $ref: '#/components/schemas/CategorySummary'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: When the record was added to AMRx Hub.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: When the record was last changed in AMRx Hub.
+        page_url:
+          type: string
+          format: uri
+          readOnly: true
+          description: The resource's page on AMRx Hub.
+      required:
+      - category
+      - created_at
+      - description
+      - link
+      - page_url
+      - slug
+      - title
+      - updated_at
+    Tool:
+      type: object
+      description: A software tool, database or service for antimicrobial resistance
+        work.
+      properties:
+        slug:
+          type: string
+          readOnly: true
+          description: Identifier for the record in API URLs. Slugs never change,
+            even if the record is renamed.
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          readOnly: true
+        short_description:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        tool_type:
+          allOf:
+          - $ref: '#/components/schemas/ToolTypeEnum'
+          readOnly: true
+        tool_type_label:
+          type: string
+          readOnly: true
+        url:
+          type: string
+          format: uri
+          readOnly: true
+          description: The tool's own website or download page.
+        category:
+          allOf:
+          - $ref: '#/components/schemas/CategorySummary'
+          readOnly: true
+        institution:
+          type: string
+          readOnly: true
+        author:
+          type: string
+          readOnly: true
+        version:
+          type: string
+          readOnly: true
+        licence:
+          type: string
+          readOnly: true
+          description: The tool's own software licence, as its developers state it.
+            This is not the licence of the AMRx Hub metadata.
+        requirements:
+          type: string
+          readOnly: true
+          description: System requirements or prerequisites, as free text.
+        features:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: Key features, one string per feature.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When the record was added to AMRx Hub.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When the record was last changed in AMRx Hub.
+        page_url:
+          type: string
+          format: uri
+          readOnly: true
+          description: The tool's page on AMRx Hub.
+      required:
+      - author
+      - category
+      - created_at
+      - description
+      - features
+      - institution
+      - licence
+      - name
+      - page_url
+      - requirements
+      - short_description
+      - slug
+      - tool_type
+      - tool_type_label
+      - updated_at
+      - url
+      - version
+    ToolTypeEnum:
+      enum:
+      - web
+      - download
+      - api
+      - database
+      - standalone
+      type: string
+      description: |-
+        * `web` - Web-based Tool
+        * `download` - Downloadable Software
+        * `api` - API Service
+        * `database` - Database/Resource
+        * `standalone` - Standalone Application

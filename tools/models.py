@@ -4,12 +4,40 @@ from django.db import models
 from django.urls import reverse
 from django.utils import timezone
 
+from main.slugs import category_slug_taken, unique_slug
+
+
+class PublicToolCategoryManager(models.Manager):
+    """Active tool categories: the only ones the public API and export show."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(is_active=True)
+
+
+class PublicToolManager(models.Manager):
+    """Approved, active tools in an active category, with their category loaded.
+
+    The public API and the catalogue export read tools only through this.
+    """
+
+    def get_queryset(self):
+        return (
+            super().get_queryset()
+            .filter(approval_status='approved', is_active=True, category__is_active=True)
+            .select_related('category')
+        )
+
+
 class ToolCategory(models.Model):
     CATEGORY_TYPE_CHOICES = (
         ('organism', 'Organism Specific'),
         ('general', 'General Use'),
     )
     name = models.CharField(max_length=100, unique=True, db_index=True)
+    slug = models.SlugField(
+        max_length=120, unique=True, blank=True,
+        help_text="Public identifier used by the API. Filled in from the name and never changed afterwards.",
+    )
     description = models.TextField()
     icon = models.CharField(max_length=50, default='fas fa-tools')
     color = models.CharField(max_length=7, default='#667eea')
@@ -24,15 +52,33 @@ class ToolCategory(models.Model):
     detailed_description = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    
+
+    # Declared first so it stays the default manager and the admin sees every category
+    objects = models.Manager()
+    public = PublicToolCategoryManager()
+
     class Meta:
         verbose_name = "Tool Category"
         verbose_name_plural = "Tool Categories"
         ordering = ['order', 'name']
-    
+
     def __str__(self):
         return self.name
-    
+
+    def clean(self):
+        super().clean()
+        if self.slug and category_slug_taken(self.slug, self):
+            raise ValidationError({'slug': 'A tool or resource category already uses this slug.'})
+
+    def save(self, *args, **kwargs):
+        taken = lambda s: category_slug_taken(s, self)
+        # A new record (including a copy saved with pk=None) never reuses a slug
+        if not self.slug or (self.pk is None and taken(self.slug)):
+            self.slug = unique_slug(self.name, 120, taken, 'category')
+        elif taken(self.slug):
+            raise ValidationError({'slug': 'A tool or resource category already uses this slug.'})
+        super().save(*args, **kwargs)
+
     def get_tools_count(self):
         return self.tools.filter(is_active=True, approval_status='approved').count()
     
@@ -56,6 +102,10 @@ class Tool(models.Model):
     
     # Basic Information
     name = models.CharField(max_length=200, db_index=True)
+    slug = models.SlugField(
+        max_length=220, unique=True, blank=True,
+        help_text="Public identifier used by the API. Filled in from the name and never changed afterwards.",
+    )
     description = models.TextField()
     short_description = models.CharField(max_length=300)
     category = models.ForeignKey(ToolCategory, on_delete=models.CASCADE, related_name='tools')
@@ -141,15 +191,26 @@ class Tool(models.Model):
     
     # Analytics
     click_count = models.IntegerField(default=0)
-    
+
+    # Declared first so it stays the default manager and the admin sees every tool
+    objects = models.Manager()
+    public = PublicToolManager()
+
     class Meta:
         verbose_name = "Tool"
         verbose_name_plural = "Tools"
         ordering = ['-is_featured', '-created_at']
-    
+
     def __str__(self):
         return f"{self.name} ({self.category.name})"
-    
+
+    def save(self, *args, **kwargs):
+        taken = lambda s: Tool.objects.filter(slug=s).exclude(pk=self.pk).exists()
+        # A new record (including a copy saved with pk=None) never reuses a slug
+        if not self.slug or (self.pk is None and taken(self.slug)):
+            self.slug = unique_slug(self.name, 220, taken, 'tool')
+        super().save(*args, **kwargs)
+
     def clean(self):
         super().clean()
         if self.is_sponsored:
