@@ -9,9 +9,8 @@ cache. The cache sits inside the view, so a cached response still passes the
 throttles first.
 """
 from django.conf import settings
-from django.db.models import Count, Q
 from django.db.models.functions import Lower
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import cache_page
 from django_filters.rest_framework import DjangoFilterBackend
@@ -19,33 +18,26 @@ from drf_spectacular.utils import extend_schema, extend_schema_view
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 from rest_framework import routers, viewsets
 from rest_framework.exceptions import NotFound
+from rest_framework.negotiation import BaseContentNegotiation
 from rest_framework.filters import SearchFilter
 from rest_framework.permissions import AllowAny
 from rest_framework.renderers import JSONRenderer
+from rest_framework.views import APIView
 
-from resources.models import ResourceCategory, ResourceItem
-from tools.models import Tool, ToolCategory
+from resources.models import ResourceItem
+from tools.models import Tool
 
+from . import catalogue
+from .catalogue import public_resource_categories, public_tool_categories
 from .filters import ResourceFilter, ToolFilter
 from .pagination import APIPagination
 from .renderers import PublicBrowsableAPIRenderer
 from .schema import (
-    BAD_FILTER, NOT_FOUND, PAGE, PAGE_SIZE, RESOURCE_PARAMETERS, SLUG, THROTTLED, TOOL_PARAMETERS,
+    BAD_FILTER, EXPORT_CSV, EXPORT_JSON, NOT_FOUND, PAGE, PAGE_SIZE, RESOURCE_PARAMETERS, SLUG, THROTTLED,
+    TOOL_PARAMETERS,
 )
 from .serializers import CategorySerializer, ResourceSerializer, ToolSerializer
 from .throttling import BurstRateThrottle, SustainedRateThrottle
-
-PUBLIC_TOOL = Q(tools__approval_status="approved", tools__is_active=True)
-PUBLIC_RESOURCE = Q(items__approval_status="approved", items__is_active=True)
-
-
-def public_tool_categories():
-    return ToolCategory.public.annotate(record_count=Count("tools", filter=PUBLIC_TOOL))
-
-
-def public_resource_categories():
-    return ResourceCategory.public.annotate(record_count=Count("items", filter=PUBLIC_RESOURCE))
-
 
 api_cache = cache_page(settings.API_CACHE_SECONDS, cache=settings.API_CACHE_ALIAS)
 
@@ -173,3 +165,57 @@ class SwaggerView(PublicAccessMixin, SpectacularSwaggerView):
 
 class RedocView(PublicAccessMixin, SpectacularRedocView):
     template_name = "api/redoc.html"  # without Google Fonts
+
+
+# Current catalogue export (the same files `manage.py export_catalogue` writes),
+# built on request and cached for an hour.
+export_cache = cache_page(settings.EXPORT_CACHE_SECONDS, cache=settings.API_CACHE_ALIAS)
+
+
+class IgnoreAcceptHeader(BaseContentNegotiation):
+    """These views always send one format; an Accept header for another must not
+    turn the request into a 406. Errors (such as 429) are sent as JSON."""
+
+    def select_renderer(self, request, renderers, format_suffix=None):
+        return renderers[0], renderers[0].media_type
+
+    def select_parser(self, request, parsers):
+        return parsers[0] if parsers else None
+
+
+class ExportView(PublicAccessMixin, APIView):
+    renderer_classes = [JSONRenderer]
+    content_negotiation_class = IgnoreAcceptHeader
+
+
+@method_decorator(export_cache, name="get")
+class LatestExportJSONView(ExportView):
+    """Every public category, tool and resource in one JSON document, with a header giving the
+    generation time and the licence. Records are sorted by slug. `release` is "latest"; the
+    files for each release are archived in the AMRx Hub repository and on Zenodo."""
+
+    @extend_schema(
+        tags=["Export"], operation_id="export_latest_json", summary="Whole catalogue as JSON",
+        responses={200: EXPORT_JSON, 429: THROTTLED},
+    )
+    def get(self, request):
+        body = catalogue.catalogue_json(catalogue.build_catalogue("latest"))
+        response = HttpResponse(body, content_type="application/json; charset=utf-8")
+        response["Content-Disposition"] = 'inline; filename="amrx-catalogue-latest.json"'
+        return response
+
+
+@method_decorator(export_cache, name="get")
+class LatestExportCSVView(ExportView):
+    """Every public tool as CSV (UTF-8), one row per tool, sorted by slug. The category becomes
+    `category_slug`, `category_name` and so on, and lists such as `features` are joined with "; "."""
+
+    @extend_schema(
+        tags=["Export"], operation_id="export_latest_csv", summary="All tools as CSV",
+        responses={(200, "text/csv"): EXPORT_CSV, 429: THROTTLED},
+    )
+    def get(self, request):
+        body = catalogue.tools_csv(catalogue.tool_records())
+        response = HttpResponse(body, content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="amrx-tools-latest.csv"'
+        return response

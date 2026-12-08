@@ -51,9 +51,10 @@ class SchemaContentTests(TestCase):
 
     def test_only_the_public_api_is_documented_and_only_get(self):
         self.assertEqual(sorted(self.schema["paths"]), [
-            "/api/v1/categories/", "/api/v1/categories/{slug}/", "/api/v1/organisms/",
-            "/api/v1/organisms/{slug}/", "/api/v1/resources/", "/api/v1/resources/{slug}/",
-            "/api/v1/tools/", "/api/v1/tools/{slug}/",
+            "/api/v1/categories/", "/api/v1/categories/{slug}/",
+            "/api/v1/export/latest.csv", "/api/v1/export/latest.json",
+            "/api/v1/organisms/", "/api/v1/organisms/{slug}/", "/api/v1/resources/",
+            "/api/v1/resources/{slug}/", "/api/v1/tools/", "/api/v1/tools/{slug}/",
         ])
         self.assertEqual({method for _, method in self.operations}, {"get"})
 

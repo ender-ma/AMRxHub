@@ -16,5 +16,7 @@ urlpatterns = [
     path("schema/", views.SchemaView.as_view(), name="schema"),
     path("docs/", views.SwaggerView.as_view(url_name="api:schema"), name="docs"),
     path("redoc/", views.RedocView.as_view(url_name="api:schema"), name="redoc"),
+    path("export/latest.json", views.LatestExportJSONView.as_view(), name="export-json"),
+    path("export/latest.csv", views.LatestExportCSVView.as_view(), name="export-csv"),
     *router.urls,
 ]

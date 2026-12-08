@@ -29,6 +29,8 @@ appear, and asking for one by its slug returns `404`.
 | `GET /api/v1/categories/` | Tool and resource categories |
 | `GET /api/v1/categories/<slug>/` | One category |
 | `GET /api/v1/organisms/` | Organism-specific tool categories only |
+| `GET /api/v1/export/latest.json` | The whole catalogue in one JSON document (see [Bulk export](#bulk-export)) |
+| `GET /api/v1/export/latest.csv` | Every tool as CSV |
 
 Records are identified by a **slug** such as `tb-profiler` or
 `klebsiella-pneumoniae`. Slugs never change, even when a record is renamed, so
@@ -92,6 +94,27 @@ requests) rather than fetching records one at a time.
 
 The API sends CORS headers, so web pages on any site can call it from the
 browser. No cookies or credentials are used.
+
+## Bulk export
+
+To get the whole catalogue in one request, use the export:
+
+- [`/api/v1/export/latest.json`](https://amrxhub.helixbiogeninstitute.org/api/v1/export/latest.json):
+  a header (`release`, `generated_at` in UTC, `licence`, `api_version` and
+  record `counts`), then every public category, tool and resource, each sorted
+  by slug. Records have the same fields as in the rest of the API.
+- [`/api/v1/export/latest.csv`](https://amrxhub.helixbiogeninstitute.org/api/v1/export/latest.csv):
+  every public tool as CSV (UTF-8), one row per tool. The category becomes
+  `category_slug`, `category_name`, `category_kind` and `category_type`, and
+  lists such as `features` are joined with `; `.
+
+Both are built from the live catalogue, cached for up to an hour, and subject
+to the same rate limits as the rest of the API.
+
+For a fixed snapshot to cite, use a release: every AMRx Hub release includes
+`amrx-catalogue-<release>.json`, `amrx-tools-<release>.csv` and
+`amrx-resources-<release>.csv` in [`data/exports/`](../data/exports/) of this
+repository, and the release is archived on Zenodo with its own DOI.
 
 ## Examples
 

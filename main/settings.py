@@ -469,6 +469,7 @@ SITE_BASE_URL = (
 
 API_CACHE_ALIAS = "api"
 API_CACHE_SECONDS = 600
+EXPORT_CACHE_SECONDS = 60 * 60  # /api/v1/export/latest.*
 
 REST_FRAMEWORK = {
     # Rates for the API's throttles (api/throttling.py), per client IP

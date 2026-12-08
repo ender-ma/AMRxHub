@@ -1,5 +1,4 @@
 """Tests for the public API (/api/v1/)."""
-import json
 from unittest import mock
 
 from django.contrib.auth import get_user_model

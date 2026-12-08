@@ -87,6 +87,60 @@ paths:
           description: Too many requests. Each IP address may make 60 requests a minute
             and 5,000 a day (the defaults; the live limits may differ). The `Retry-After`
             header gives the number of seconds to wait before trying again.
+  /api/v1/export/latest.csv:
+    get:
+      operationId: export_latest_csv
+      description: |-
+        Every public tool as CSV (UTF-8), one row per tool, sorted by slug. The category becomes
+        `category_slug`, `category_name` and so on, and lists such as `features` are joined with "; ".
+      summary: All tools as CSV
+      tags:
+      - Export
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+          description: Every public tool as CSV, with a header row. Cached for up
+            to an hour.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too many requests. Each IP address may make 60 requests a minute
+            and 5,000 a day (the defaults; the live limits may differ). The `Retry-After`
+            header gives the number of seconds to wait before trying again.
+  /api/v1/export/latest.json:
+    get:
+      operationId: export_latest_json
+      description: |-
+        Every public category, tool and resource in one JSON document, with a header giving the
+        generation time and the licence. Records are sorted by slug. `release` is "latest"; the
+        files for each release are archived in the AMRx Hub repository and on Zenodo.
+      summary: Whole catalogue as JSON
+      tags:
+      - Export
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogueExport'
+          description: The whole public catalogue. Cached for up to an hour.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too many requests. Each IP address may make 60 requests a minute
+            and 5,000 a day (the defaults; the live limits may differ). The `Retry-After`
+            header gives the number of seconds to wait before trying again.
   /api/v1/organisms/:
     get:
       operationId: organisms_list
@@ -380,6 +434,57 @@ paths:
             header gives the number of seconds to wait before trying again.
 components:
   schemas:
+    CatalogueExport:
+      type: object
+      properties:
+        release:
+          type: string
+          description: '"latest" here; the release number in archived files.'
+        generated_at:
+          type: string
+          description: When the export was made, in UTC (ISO 8601).
+        licence:
+          type: string
+          description: Licence of the catalogue metadata.
+        api_version:
+          type: string
+          description: API version whose serializers built the export.
+        counts:
+          $ref: '#/components/schemas/CatalogueExportCounts'
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+        tools:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tool'
+        resources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Resource'
+      required:
+      - api_version
+      - categories
+      - counts
+      - generated_at
+      - licence
+      - release
+      - resources
+      - tools
+    CatalogueExportCounts:
+      type: object
+      properties:
+        categories:
+          type: integer
+        tools:
+          type: integer
+        resources:
+          type: integer
+      required:
+      - categories
+      - resources
+      - tools
     Category:
       type: object
       description: |-

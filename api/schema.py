@@ -11,6 +11,8 @@ from rest_framework import serializers
 
 from tools.models import Tool
 
+from .serializers import CategorySerializer, ResourceSerializer, ToolSerializer
+
 ErrorSerializer = inline_serializer(
     name="Error",
     fields={"detail": serializers.CharField(help_text="What went wrong.")},
@@ -90,3 +92,32 @@ RESOURCE_PARAMETERS = [
     PAGE,
     PAGE_SIZE,
 ]
+
+
+EXPORT_JSON = OpenApiResponse(
+    response=inline_serializer(
+        name="CatalogueExport",
+        fields={
+            "release": serializers.CharField(help_text='"latest" here; the release number in archived files.'),
+            "generated_at": serializers.CharField(help_text="When the export was made, in UTC (ISO 8601)."),
+            "licence": serializers.CharField(help_text="Licence of the catalogue metadata."),
+            "api_version": serializers.CharField(help_text="API version whose serializers built the export."),
+            "counts": inline_serializer(
+                name="CatalogueExportCounts",
+                fields={
+                    "categories": serializers.IntegerField(),
+                    "tools": serializers.IntegerField(),
+                    "resources": serializers.IntegerField(),
+                },
+            ),
+            "categories": CategorySerializer(many=True),
+            "tools": ToolSerializer(many=True),
+            "resources": ResourceSerializer(many=True),
+        },
+    ),
+    description="The whole public catalogue. Cached for up to an hour.",
+)
+EXPORT_CSV = OpenApiResponse(
+    response=OpenApiTypes.STR,
+    description="Every public tool as CSV, with a header row. Cached for up to an hour.",
+)
