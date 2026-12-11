@@ -18,6 +18,7 @@ FORBIDDEN_KEYS = {
     "sponsor_name", "sponsored_from", "sponsored_until", "click_count", "is_active",
     "added_by", "approved_by", "updated_by", "approved_at", "internal_notes", "notes",
     "logo", "screenshot", "image", "pdf_file", "file", "email", "user",
+    "link_checked_at", "link_fail_count", "link_last_strike_at", "link_auto_flagged", "link_auto_flagged_at",
 }
 # Values planted in hidden fields; none may leak into any response body
 SECRETS = [

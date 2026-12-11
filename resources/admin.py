@@ -57,7 +57,7 @@ class ResourceCategoryAdmin(admin.ModelAdmin):
 
 @admin.register(ResourceItem)
 class ResourceItemAdmin(admin.ModelAdmin):
-    list_display = ('title', 'category', 'display_image', 'has_pdf', 'approval_status', 'clicks_7d', 'clicks_30d', 'click_count', 'approved_by', 'updated_by')
+    list_display = ('title', 'category', 'display_image', 'has_pdf', 'approval_status', 'clicks_7d', 'clicks_30d', 'click_count', 'link_checked_at', 'link_fail_count', 'approved_by', 'updated_by')
     fields = ('category', 'title', 'description', 'link', 'link_text', 'link_icon', 'pdf_file', 'image', 'image_preview', 'pdf_preview', 'approval_status', 'is_active', *AUDIT_FIELDS, 'click_count')
     readonly_fields = ['image_preview', 'pdf_preview'] + AUDIT_FIELDS + ['click_count']
 

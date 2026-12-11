@@ -22,6 +22,10 @@ def env_bool(name: str, default: bool = False) -> bool:
     return os.environ.get(name, str(default)).strip().lower() in {"1", "true", "yes", "on"}
 
 
+def env_number(name: str, default, kind=float):
+    return kind(os.environ.get(name, "").strip() or default)
+
+
 def env_list(name: str, default: list[str]) -> list[str]:
     raw = os.environ.get(name, "")
     if not raw.strip():
@@ -93,6 +97,7 @@ INSTALLED_APPS = [
     "django_filters",
     "corsheaders",
     "drf_spectacular",
+    "linkcheck",
     "drf_spectacular_sidecar",  # Swagger UI and ReDoc files, served locally rather than from a CDN
     "api",
 ]
@@ -523,6 +528,23 @@ CORS_ALLOW_CREDENTIALS = False
 
 
 # -----------------------------------------------------------------------------
+# Link checker (`manage.py check_links`, docs/LINK_CHECKER.md)
+# -----------------------------------------------------------------------------
+# The About page tells site owners who is checking their links, so it is always
+# the live site's, even when the checker runs elsewhere
+LINK_CHECK_USER_AGENT = (
+    os.environ.get("LINK_CHECK_USER_AGENT", "").strip()
+    or "AMRxHub-LinkChecker/1.0 (+https://amrxhub.helixbiogeninstitute.org/about/)"
+)
+LINK_CHECK_CONNECT_TIMEOUT = env_number("LINK_CHECK_CONNECT_TIMEOUT", 10)  # seconds
+LINK_CHECK_READ_TIMEOUT = env_number("LINK_CHECK_READ_TIMEOUT", 20)  # seconds
+LINK_CHECK_WORKERS = env_number("LINK_CHECK_WORKERS", 4, int)  # sites checked in parallel
+LINK_CHECK_HOST_DELAY = env_number("LINK_CHECK_HOST_DELAY", 2)  # seconds between links on one site
+LINK_CHECK_RETRY_DELAY = env_number("LINK_CHECK_RETRY_DELAY", 60)  # seconds before trying broken links again
+LINK_CHECK_RETENTION_DAYS = env_number("LINK_CHECK_RETENTION_DAYS", 180, int)
+
+
+# -----------------------------------------------------------------------------
 # Logging
 # -----------------------------------------------------------------------------
 LOGGING = {
@@ -579,8 +601,13 @@ if TESTING:
     }
     MEDIA_ROOT = Path(tempfile.gettempdir()) / "amrxhub-test-media"
     EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    LINK_CHECK_HOST_DELAY = LINK_CHECK_RETRY_DELAY = 0
     SEND_EMAIL_IN_BACKGROUND = False  # so tests can read mail.outbox
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
     SECURE_SSL_REDIRECT = False
     SESSION_COOKIE_SECURE = False
     CSRF_COOKIE_SECURE = False
+
+# I miss when i built this manually it was so fun to mess with code and debug for hours now its just me being asked to ship features for users who don't exist yet
+# Anyway, this is the settings file for the Django project. It configures various aspects of the application, including environment variables, database connections, installed apps, middleware, authentication, email settings, caching, API settings, logging, and test configurations.
+# Most of the early code mas been rewritten to be optimized and readable, anyway if you ever take you rtime to read this email me.

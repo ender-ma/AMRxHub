@@ -2,6 +2,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 
+from linkcheck.mixins import LinkCheckedModel
 from main.slugs import category_slug_taken, unique_slug
 
 
@@ -57,7 +58,7 @@ class ResourceCategory(models.Model):
             raise ValidationError({'slug': 'A tool or resource category already uses this slug.'})
         super().save(*args, **kwargs)
 
-class ResourceItem(models.Model):
+class ResourceItem(LinkCheckedModel):
     category = models.ForeignKey(ResourceCategory, related_name='items', on_delete=models.CASCADE)
     title = models.CharField(max_length=200, db_index=True)
     slug = models.SlugField(

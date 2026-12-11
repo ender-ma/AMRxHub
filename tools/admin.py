@@ -29,7 +29,7 @@ class ToolCategoryAdmin(admin.ModelAdmin):
 
 @admin.register(Tool)
 class ToolAdmin(admin.ModelAdmin):
-    list_display = ['name', 'category', 'tool_type', 'get_approval_status_display', 'institution', 'clicks_7d', 'clicks_30d', 'click_count', 'is_featured', 'is_sponsored', 'is_active', 'created_at']
+    list_display = ['name', 'category', 'tool_type', 'get_approval_status_display', 'institution', 'clicks_7d', 'clicks_30d', 'click_count', 'is_featured', 'is_sponsored', 'is_active', 'link_checked_at', 'link_fail_count', 'created_at']
     list_filter = ['approval_status', 'category', 'tool_type', 'is_active', 'is_featured', 'is_sponsored', 'sponsored_from', 'sponsored_until', 'created_at']
     search_fields = ['name', 'description', 'institution', 'author']
     ordering = ['-created_at']
