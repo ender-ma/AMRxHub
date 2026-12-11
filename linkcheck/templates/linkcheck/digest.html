@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<body style="font-family: sans-serif; line-height: 1.5;">
+<p>{{ summary }}</p>
+{% for section in sections %}
+<h3>{{ section.title }}</h3>
+<ul>
+{% for item in section.items_list %}<li><strong>{{ item.name }}</strong><br>{{ item.detail }}</li>
+{% endfor %}</ul>
+{% if section.links %}<p>Open in the admin:{% for link in section.links %} <a href="{{ link.url }}">{{ link.label }}</a>{% endfor %}</p>{% endif %}
+{% endfor %}
+{% if run_url %}<p><a href="{{ run_url }}">All results of this run</a></p>{% endif %}
+</body>
+</html>

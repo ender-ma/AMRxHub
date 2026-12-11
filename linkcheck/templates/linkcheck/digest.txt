@@ -1,0 +1,9 @@
+{% autoescape off %}{{ summary }}
+{% for section in sections %}
+{{ section.title }}
+{% for item in section.items_list %}- {{ item.name }}
+  {{ item.detail }}
+{% endfor %}{% for link in section.links %}{{ link.label }}: {{ link.url }}
+{% endfor %}{% endfor %}{% if run_url %}
+All results of this run: {{ run_url }}
+{% endif %}{% endautoescape %}

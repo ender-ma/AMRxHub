@@ -4,6 +4,7 @@ from django.db import models
 from django.urls import reverse
 from django.utils import timezone
 
+from linkcheck.mixins import LinkCheckedModel
 from main.slugs import category_slug_taken, unique_slug
 
 
@@ -85,7 +86,7 @@ class ToolCategory(models.Model):
     def get_absolute_url(self):
         return reverse('tools:category_tools', args=[self.id])
 
-class Tool(models.Model):
+class Tool(LinkCheckedModel):
     TOOL_TYPES = [
         ('web', 'Web-based Tool'),
         ('download', 'Downloadable Software'),

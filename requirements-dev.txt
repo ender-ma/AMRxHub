@@ -1,0 +1,3 @@
+# For running the tests; not installed in production
+-r requirements.txt
+responses==0.26.3

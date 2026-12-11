@@ -2,6 +2,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 
+from linkcheck.mixins import LinkCheckedModel
 from main.slugs import category_slug_taken, unique_slug
 
 
@@ -57,7 +58,7 @@ class ResourceCategory(models.Model):
             raise ValidationError({'slug': 'A tool or resource category already uses this slug.'})
         super().save(*args, **kwargs)
 
-class ResourceItem(models.Model):
+class ResourceItem(LinkCheckedModel):
     category = models.ForeignKey(ResourceCategory, related_name='items', on_delete=models.CASCADE)
     title = models.CharField(max_length=200, db_index=True)
     slug = models.SlugField(
@@ -80,6 +81,10 @@ class ResourceItem(models.Model):
         choices=APPROVAL_STATUS,
         default='approved',
         db_index=True,
+    )
+    rejection_reason = models.TextField(
+        blank=True, default='', db_default='',
+        help_text="Why the resource was rejected or needs review. Never shown on the site.",
     )
     is_active = models.BooleanField(default=True, db_index=True)
     approved_by = models.ForeignKey(
