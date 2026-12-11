@@ -93,6 +93,9 @@ class ResultRuleTests(MockedHTTP, SimpleTestCase):
             (requests.exceptions.SSLError(
                 "SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: "
                 "certificate has expired (_ssl.c:1016)')"), "broken", "(certificate has expired)"),
+            (requests.exceptions.SSLError(
+                "SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: "
+                "unable to get local issuer certificate (_ssl.c:1016)')"), "unsure", "browsers may accept it"),
             (requests.ConnectionError("Connection reset by peer"), "unsure", "ConnectionError"),
             (requests.ConnectionError(), "unsure", "ConnectionError"),
             (requests.exceptions.InvalidURL("bad redirect"), "unsure", "InvalidURL"),
@@ -340,8 +343,7 @@ class CommandTests(CatalogueTestCase):
         tool.refresh_from_db(), gone.refresh_from_db()
         self.assertIsNotNone(tool.link_checked_at)
         self.assertEqual(tool.updated_at, updated_at)  # public in the API; only people change it
-        # Stage 1 only records results
-        self.assertEqual((gone.link_fail_count, gone.approval_status), (0, "approved"))
+        self.assertEqual((gone.link_fail_count, gone.approval_status), (1, "approved"))
 
     def test_shared_link_is_requested_once_and_saved_for_each_record(self):
         self.page()

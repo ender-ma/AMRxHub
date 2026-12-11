@@ -542,6 +542,10 @@ LINK_CHECK_WORKERS = env_number("LINK_CHECK_WORKERS", 4, int)  # sites checked i
 LINK_CHECK_HOST_DELAY = env_number("LINK_CHECK_HOST_DELAY", 2)  # seconds between links on one site
 LINK_CHECK_RETRY_DELAY = env_number("LINK_CHECK_RETRY_DELAY", 60)  # seconds before trying broken links again
 LINK_CHECK_RETENTION_DAYS = env_number("LINK_CHECK_RETENTION_DAYS", 180, int)
+# Change nothing if more than this share of links is broken: the fault is probably ours
+LINK_CHECK_ABORT_RATIO = env_number("LINK_CHECK_ABORT_RATIO", 0.2)
+LINK_CHECK_STRIKES = max(1, env_number("LINK_CHECK_STRIKES", 2, int))  # weekly failures before a record is flagged
+LINK_CHECK_REPORT_EMAILS = env_list("LINK_CHECK_REPORT_EMAILS", [])
 
 
 # -----------------------------------------------------------------------------
@@ -602,6 +606,8 @@ if TESTING:
     MEDIA_ROOT = Path(tempfile.gettempdir()) / "amrxhub-test-media"
     EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
     LINK_CHECK_HOST_DELAY = LINK_CHECK_RETRY_DELAY = 0
+    LINK_CHECK_REPORT_EMAILS = []  # whatever .env says
+    LINK_CHECK_ABORT_RATIO, LINK_CHECK_STRIKES = 0.2, 2
     SEND_EMAIL_IN_BACKGROUND = False  # so tests can read mail.outbox
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
     SECURE_SSL_REDIRECT = False

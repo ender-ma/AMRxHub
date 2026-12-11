@@ -47,7 +47,10 @@ class Command(BaseCommand):
         except runner.RunInProgress as error:
             raise CommandError(str(error)) from None
         counts = {result: getattr(run, f"{result}_count") for result in LinkCheck.Result.values}
-        self.stdout.write(self.style.SUCCESS(f"Link check completed: {self.summary(counts)}."))
+        self.stdout.write(f"Link check {run.status}: {self.summary(counts)}.")
+        if run.abort_reason:
+            self.stdout.write(self.style.WARNING(run.abort_reason))
+        self.stdout.write("Digest email sent." if run.digest_sent else "Digest email not sent (see the log).")
         if pruned:
             self.stdout.write(f"Deleted {pruned} old results.")
 

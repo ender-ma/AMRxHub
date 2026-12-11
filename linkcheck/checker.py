@@ -24,6 +24,8 @@ MAX_BODY_BYTES = 64 * 1024
 # HEAD statuses that GET must confirm, because some servers handle HEAD badly
 CONFIRM_WITH_GET = {403, 404, 405}
 PERMANENT_REDIRECTS = {301, 308}
+# The server left out an intermediate certificate. Browsers can usually fetch it; Python can't.
+INCOMPLETE_CHAIN = {"unable to get local issuer certificate", "unable to verify the first certificate"}
 TITLE = re.compile(r"<title[^>]*>(.*?)</title", re.IGNORECASE | re.DOTALL)
 NOT_FOUND_TITLE = re.compile(r"404|not found", re.IGNORECASE)  # also matches "page not found"
 
@@ -170,7 +172,10 @@ def judge_error(error):
     if isinstance(error, requests.exceptions.SSLError):
         # Say which: an expired certificate and an incomplete chain look the same otherwise
         detail = re.search(r"certificate verify failed: (.+?) \(_ssl", str(error))
-        return BROKEN, "SSL/certificate error" + (f" ({detail.group(1)[:150]})" if detail else "")
+        detail = detail.group(1)[:150] if detail else ""
+        if detail in INCOMPLETE_CHAIN:
+            return UNSURE, f"Certificate could not be verified, but browsers may accept it ({detail})"
+        return BROKEN, "SSL/certificate error" + (f" ({detail})" if detail else "")
     if isinstance(error, requests.TooManyRedirects):
         return UNSURE, f"More than {MAX_REDIRECTS} redirects"
     if isinstance(error, requests.ConnectionError):

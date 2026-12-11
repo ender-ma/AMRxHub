@@ -82,6 +82,10 @@ class ResourceItem(LinkCheckedModel):
         default='approved',
         db_index=True,
     )
+    rejection_reason = models.TextField(
+        blank=True, default='', db_default='',
+        help_text="Why the resource was rejected or needs review. Never shown on the site.",
+    )
     is_active = models.BooleanField(default=True, db_index=True)
     approved_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,

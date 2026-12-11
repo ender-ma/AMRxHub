@@ -19,3 +19,17 @@ class LinkCheckedModel(models.Model):
 
     class Meta:
         abstract = True
+
+    # For queryset.update() in bulk actions; person_changed() does the same for one record
+    PERSON_DECIDED = {"link_auto_flagged": False, "link_auto_flagged_at": None, "link_fail_count": 0}
+
+    def person_changed(self, changed_fields, link_field):
+        """Call before saving a person's edit. Human decisions win: changing the
+        status clears the checker's flag and strikes, so it won't reverse the
+        decision and needs new weekly failures before it flags the record again.
+        Strikes also restart for a new link, which has not failed yet."""
+        if "approval_status" in changed_fields:
+            for name, value in self.PERSON_DECIDED.items():
+                setattr(self, name, value)
+        elif link_field in changed_fields:
+            self.link_fail_count = 0

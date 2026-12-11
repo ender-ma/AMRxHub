@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.db.models import Count, Q
 from django.utils import timezone
 from django.utils.html import format_html
+from linkcheck.filters import LinkStatusFilter
 from .models import ResourceCategory, ResourceClick, ResourceItem
 from .tracking import click_statistics
 from tools.tracking import period_starts
@@ -22,12 +23,14 @@ def stamp_audit(obj, user, changed_data):
     else:
         obj.approved_by = None
         obj.approved_at = None
+    obj.person_changed(changed_data, 'link')
 
 
 class ResourceItemInline(admin.TabularInline):
     model = ResourceItem
     extra = 1
     readonly_fields = ['file_preview'] + AUDIT_FIELDS
+    exclude = ['rejection_reason']  # edited on the resource's own page
 
     def file_preview(self, obj):
         html = ""
@@ -58,7 +61,8 @@ class ResourceCategoryAdmin(admin.ModelAdmin):
 @admin.register(ResourceItem)
 class ResourceItemAdmin(admin.ModelAdmin):
     list_display = ('title', 'category', 'display_image', 'has_pdf', 'approval_status', 'clicks_7d', 'clicks_30d', 'click_count', 'link_checked_at', 'link_fail_count', 'approved_by', 'updated_by')
-    fields = ('category', 'title', 'description', 'link', 'link_text', 'link_icon', 'pdf_file', 'image', 'image_preview', 'pdf_preview', 'approval_status', 'is_active', *AUDIT_FIELDS, 'click_count')
+    list_filter = ('approval_status', LinkStatusFilter, 'category')
+    fields = ('category', 'title', 'description', 'link', 'link_text', 'link_icon', 'pdf_file', 'image', 'image_preview', 'pdf_preview', 'approval_status', 'rejection_reason', 'is_active', *AUDIT_FIELDS, 'click_count')
     readonly_fields = ['image_preview', 'pdf_preview'] + AUDIT_FIELDS + ['click_count']
 
     def get_queryset(self, request):

@@ -4,13 +4,14 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from django.conf import settings
-from django.db import IntegrityError, close_old_connections, transaction
+from django.db import IntegrityError, close_old_connections, connection, transaction
 from django.db.models import Q
 from django.utils import timezone
 
 from resources.models import ResourceItem
 from tools.models import Tool
 
+from . import actions, digest
 from .checker import NOT_CHECKED, Outcome, check_urls, normalise, why_not_checkable
 from .models import LinkCheck, LinkCheckRun
 
@@ -75,7 +76,11 @@ def start_run(trigger):
 
 
 def save_results(run, checked):
-    """Save one LinkCheck per record and stamp each record that was checked."""
+    """Save one LinkCheck per record, then act on the results, all or nothing.
+
+    Returns what the digest needs."""
+    now = timezone.now()
+    run.abort_reason = actions.safety_stop(checked)
     with transaction.atomic():
         # A record deleted during the run has nothing left to attach a result to
         existing = {
@@ -84,12 +89,15 @@ def save_results(run, checked):
             for kind, (model, _) in SOURCES.items()
         }
         checked = [(target, outcome) for target, outcome in checked if target.pk in existing[target.kind]]
+        # After a safety stop, nothing is acted on
+        records = {} if run.abort_reason else actions.current_records(checked, SOURCES)
+        strikes = actions.add_strikes(checked, records, SOURCES, now)
         LinkCheck.objects.bulk_create([
             LinkCheck(
                 run=run, **{f"{target.kind}_id": target.pk}, url=target.url,
                 checked_at=outcome.checked_at, status_code=outcome.status_code, response_ms=outcome.response_ms,
                 method=outcome.method, attempts=outcome.attempts, result=outcome.result,
-                reason=outcome.reason[:300], final_url=outcome.final_url,
+                reason=outcome.reason[:300], final_url=outcome.final_url, is_strike=target in strikes,
             )
             for target, outcome in checked
         ])
@@ -98,11 +106,13 @@ def save_results(run, checked):
                 # update(), not save(): updated_at is public in the API and means a curator's edit
                 model = SOURCES[target.kind][0]
                 model.objects.filter(pk=target.pk).update(link_checked_at=outcome.checked_at)
+        report = actions.flag_and_recover(checked, records, SOURCES, now)
         for result, count in Counter(outcome.result for _, outcome in checked).items():
             setattr(run, f"{result}_count", count)
-        run.status = LinkCheckRun.Status.COMPLETED
+        run.status = LinkCheckRun.Status.ABORTED if run.abort_reason else LinkCheckRun.Status.COMPLETED
         run.finished_at = timezone.now()
         run.save()
+    return report
 
 
 def prune_old_checks():
@@ -110,16 +120,23 @@ def prune_old_checks():
     return LinkCheck.objects.filter(checked_at__lt=cutoff).delete()[0]
 
 
+def refresh_connection():
+    """The database may drop an idle connection while links are being checked."""
+    # Inside a transaction (as in tests), closing the connection would break it
+    if not connection.in_atomic_block:
+        close_old_connections()
+
+
 def run_link_check(trigger, config, limit=None):
     run = start_run(trigger)
     try:
         checked = check_targets(find_targets(), config, limit)
-        # The database may have dropped the connection while the links were checked
-        close_old_connections()
-        save_results(run, checked)
+        refresh_connection()
+        report = save_results(run, checked)
+        digest.send_digest(run, report)
         pruned = prune_old_checks()
     except BaseException as error:  # including Ctrl+C: never leave the run marked "running"
-        close_old_connections()
+        refresh_connection()
         LinkCheckRun.objects.filter(pk=run.pk).update(
             status=LinkCheckRun.Status.FAILED, finished_at=timezone.now(),
             abort_reason=f"{type(error).__name__}: {error}"[:1000],
