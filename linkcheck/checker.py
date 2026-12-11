@@ -237,12 +237,20 @@ def check_url(session, url, config, log=silent):
 
 # --- Many URLs ---------------------------------------------------------------
 
+def pause(stop, seconds):
+    """Wait, unless the run is stopping. Returns True if it is.
+
+    Tests replace this function, never threading.Event.wait: Thread.start()
+    uses that too, and the thread pool breaks if it doesn't really wait."""
+    return stop.wait(seconds)
+
+
 def check_pass(session, urls, config, log, stop):
     """Check every URL once: sites in parallel, one URL at a time per site."""
     def check_group(group):
         outcomes = {}
         for position, url in enumerate(group):
-            if position and stop.wait(config.host_delay) or stop.is_set():
+            if position and pause(stop, config.host_delay) or stop.is_set():
                 break
             outcomes[url] = check_url(session, url, config, log)
         return outcomes
@@ -271,7 +279,7 @@ def check_urls(urls, config, log=silent):
         broken = [url for url in urls if results[url].result == BROKEN]
         if broken:
             log(f"Waiting {config.retry_delay:g} seconds, then checking {len(broken)} broken link(s) again")
-            stop.wait(config.retry_delay)
+            pause(stop, config.retry_delay)
             for url, outcome in check_pass(session, broken, config, log, stop).items():
                 results[url] = replace(outcome, attempts=2)
     return results

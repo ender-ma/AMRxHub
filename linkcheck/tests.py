@@ -246,9 +246,9 @@ class RequestTests(MockedHTTP, SimpleTestCase):
         self.page(blocked, status=403)
         self.page(status=404)
         config = Config("test", 1, 1, 4, 0, 60)
-        with mock.patch.object(threading.Event, "wait", autospec=True, return_value=False) as wait:
+        with mock.patch.object(checker, "pause", return_value=False) as pause:
             results = check_urls([good, blocked, PAGE], config)
-        self.assertIn(mock.call(mock.ANY, 60), wait.call_args_list)
+        self.assertEqual(pause.call_args_list, [mock.call(mock.ANY, 60)])
         self.assertEqual([results[u].attempts for u in (good, blocked, PAGE)], [1, 1, 2])
         self.assertResult(results[PAGE], "broken", "404")
 
