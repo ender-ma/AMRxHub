@@ -212,3 +212,39 @@ class SubmissionRevision(models.Model):
 
     def __str__(self):
         return f"Revision {self.number} of {self.submission}"
+
+
+class SubmissionUpload(models.Model):
+    """A file a submitter uploaded with a suggestion: a tool's logo or
+    screenshot, or a resource's image or PDF.
+
+    The file is stored as soon as it passes the checks, so it survives the form
+    being shown again and the preview step; it is attached to the tool when the
+    suggestion is saved. These rows are what the storage limits count, and the
+    daily job deletes files that were never attached.
+    """
+
+    class Kind(models.TextChoices):
+        LOGO = "logo", "Logo"
+        SCREENSHOT = "screenshot", "Screenshot"
+        IMAGE = "image", "Resource image"
+        PDF = "pdf_file", "Resource PDF"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+                             related_name="submission_uploads")
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    name = models.CharField(max_length=255, help_text="The file's name in media storage.")
+    size = models.PositiveIntegerField(help_text="Bytes stored.")
+    width = models.PositiveIntegerField()
+    height = models.PositiveIntegerField()
+    submission = models.ForeignKey(Submission, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name="uploads")
+    created_at = models.DateTimeField(auto_now_add=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["user", "created_at"]), models.Index(fields=["deleted_at"])]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} {self.name}"

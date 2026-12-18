@@ -4,6 +4,7 @@
 - Day 10 without a resubmission: a reminder to the submitter (once).
 - Day 14: the submission is closed, its record set to Rejected with the reason
   "Closed: no reply within 14 days", and the submitter is told politely.
+- Uploaded images never attached to a suggestion are deleted after a day.
 
 Days count from the information request. Each step is a conditional update, so
 running the command twice, or alongside a resubmission, changes nothing extra.
@@ -19,6 +20,7 @@ from django.utils import timezone
 from linkcheck.actions import system_user
 from main.mail import send_email_now
 
+from . import uploads
 from .audit import log
 from .decisions import CLOSED_REASON, absolute, greeting, reject
 from .models import Submission
@@ -34,6 +36,7 @@ class Report:
     reminded: list = field(default_factory=list)
     closed: list = field(default_factory=list)
     failed_emails: list = field(default_factory=list)
+    uploads_deleted: int = 0
 
 
 def housekeeping_user():
@@ -111,4 +114,5 @@ def process(now=None):
             report.reminded.append(submission)
             if not sent:
                 report.failed_emails.append(submission)
+    report.uploads_deleted = uploads.clean_abandoned(now)
     return report

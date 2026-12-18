@@ -263,6 +263,9 @@ TOOL_FLAG_EMAIL = os.environ.get("TOOL_FLAG_EMAIL", "")
 SUBMISSIONS_INBOX_EMAIL = os.environ.get("SUBMISSIONS_INBOX_EMAIL", "").strip()
 SUBMISSIONS_CC_ORGANISM_TOOLS = env_list("SUBMISSIONS_CC_ORGANISM_TOOLS", [])
 SUBMISSIONS_CC_OTHER = env_list("SUBMISSIONS_CC_OTHER", [])
+# Storage limits for files uploaded with suggestions (feedback/uploads.py)
+SUBMISSION_UPLOAD_USER_DAILY_MB = int(os.getenv("SUBMISSION_UPLOAD_USER_DAILY_MB", "20"))
+SUBMISSION_UPLOAD_TOTAL_MB = int(os.getenv("SUBMISSION_UPLOAD_TOTAL_MB", "500"))
 
 
 # -----------------------------------------------------------------------------

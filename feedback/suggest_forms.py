@@ -12,6 +12,7 @@ from django.urls import reverse
 from resources.models import ResourceCategory, ResourceItem
 from tools.models import Tool, ToolCategory
 
+from . import uploads
 from .duplicates import find_duplicates
 from .models import Submission
 
@@ -66,8 +67,9 @@ class SuggestionFormMixin(forms.Form):
     name_field = url_field = None  # set by each form
     duplicates = ()
 
-    def __init__(self, *args, editing=None, **kwargs):
+    def __init__(self, *args, editing=None, user=None, **kwargs):
         self.editing = editing  # the record being edited, excluded from the duplicate check
+        self.user = user
         super().__init__(*args, **kwargs)
         for name in self.required_fields:
             self.fields[name].required = True
@@ -104,7 +106,90 @@ def grouped_tool_categories():
     return [("", "Choose a category")] + [group for group in groups if group[1]]
 
 
-class ToolSuggestionForm(SuggestionFormMixin, forms.ModelForm):
+class ImageFieldsMixin(forms.Form):
+    """Optional file uploads (feedback/uploads.py): `image_kinds` names the
+    model fields, such as logo and screenshot for tools.
+
+    A checked file is stored straight away and the form carries a signed
+    reference to it (`<kind>_upload`), so it survives the form being shown
+    again with errors and the preview step. `<kind>_clear` removes it.
+    """
+
+    image_kinds = ()
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.prepared, self.stored = {}, {}
+        for kind in self.image_kinds:
+            rule = uploads.RULES[kind]
+            accept = "application/pdf" if rule.is_pdf else uploads.ACCEPT
+            self.fields[kind] = forms.FileField(label=rule.label[:1].upper() + rule.label[1:], required=False,
+                                                help_text=rule.help_text,
+                                                widget=forms.FileInput(attrs={"accept": accept}))
+            self.fields[f"{kind}_upload"] = forms.CharField(required=False, widget=forms.HiddenInput)
+            self.fields[f"{kind}_clear"] = forms.BooleanField(label=f"Remove this {rule.label}", required=False)
+
+    def clean(self):
+        cleaned = super().clean()
+        for kind in self.image_kinds:
+            file = cleaned.get(kind)
+            if file:
+                try:
+                    self.prepared[kind] = uploads.check(file, kind)
+                except forms.ValidationError as error:
+                    self.add_error(kind, error)
+        problem = uploads.quota_problem(self.user, sum(len(p.content) for p in self.prepared.values()))
+        if problem:
+            for kind in list(self.prepared):
+                self.add_error(kind, problem)
+                del self.prepared[kind]
+        for kind in self.image_kinds:
+            cleaned[f"{kind}_upload"] = uploads.from_token(cleaned.get(f"{kind}_upload"), self.user, kind)
+        return cleaned
+
+    def store_uploads(self):
+        """Store the images that passed their checks; return the form data
+        that refers to them, to keep with the rest of the answers."""
+        refs = {}
+        for kind, prepared in self.prepared.items():
+            if kind in self.errors:
+                continue
+            upload = uploads.store(self.user, prepared)
+            self.stored[kind] = upload
+            refs[f"{kind}_upload"] = uploads.token(upload)
+            refs[f"{kind}_clear"] = ""
+        return refs
+
+    def image_choices(self):
+        """For each image: the new upload, None to remove it, or KEEP."""
+        choices = {}
+        for kind in self.image_kinds:
+            new = self.stored.get(kind) or self.cleaned_data.get(f"{kind}_upload")
+            if self.cleaned_data.get(f"{kind}_clear") and not self.stored.get(kind):
+                choices[kind] = None
+            elif new:
+                choices[kind] = new
+            else:
+                choices[kind] = uploads.KEEP if self.editing else None
+        return choices
+
+    def current_image(self, kind):
+        upload = self.stored.get(kind)
+        if upload is None and self.is_bound:
+            upload = uploads.from_token(self.data.get(f"{kind}_upload"), self.user, kind)
+        if upload is not None:
+            return upload.name
+        return getattr(self.editing, kind).name if self.editing is not None else ""
+
+    def image_fields(self):
+        """What the template needs for each image field."""
+        return [{"file": self[kind], "ref": self[f"{kind}_upload"], "clear": self[f"{kind}_clear"],
+                 "current_url": uploads.url(self.current_image(kind)), "is_pdf": uploads.RULES[kind].is_pdf}
+                for kind in self.image_kinds]
+
+
+class ToolSuggestionForm(SuggestionFormMixin, ImageFieldsMixin, forms.ModelForm):
+    image_kinds = ("logo", "screenshot")
     name_field, url_field = "name", "url"
     required_fields = TOOL_REQUIRED
     help_texts = {
@@ -141,7 +226,8 @@ class ToolSuggestionForm(SuggestionFormMixin, forms.ModelForm):
         category.choices = grouped_tool_categories()
 
 
-class ResourceSuggestionForm(SuggestionFormMixin, forms.ModelForm):
+class ResourceSuggestionForm(SuggestionFormMixin, ImageFieldsMixin, forms.ModelForm):
+    image_kinds = ("image", "pdf_file")
     name_field, url_field = "title", "link"
     required_fields = RESOURCE_REQUIRED
     help_texts = {

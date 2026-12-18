@@ -15,6 +15,50 @@ A Pending Review record never appears on a public page, in search, the sitemap,
 the API, the export or the link checker. Only Approved, active records in an
 active category are public.
 
+## Files people can upload
+
+All optional.
+
+| For | File | Required | Formats and size |
+|---|---|---|---|
+| Tool | Logo | Square (1:1), from 200 × 200 to 1000 × 1000 pixels | PNG, JPEG or WebP, up to 1 MB |
+| Tool | Screenshot | Landscape 16:9 (within 1%, so 1366 × 768 passes), from 1280 × 720 to 3840 × 2160 pixels | PNG, JPEG or WebP, up to 2 MB |
+| Resource | Image | As the screenshot | PNG, JPEG or WebP, up to 2 MB |
+| Resource | PDF file | A complete PDF with no active content | PDF, up to 10 MB |
+
+SVG and GIF are refused. Every image is re-encoded before it is stored, which
+removes metadata (such as a photo's location) and anything hidden in the file.
+The dimensions are checked from the file's header before any pixels are
+decoded.
+
+A PDF is stored as it was sent, so it is checked instead: it must start like a
+PDF and end with `%%EOF`, and it is refused if it contains JavaScript, launch
+actions, embedded files, rich media or XFA forms (names written with `#xx`
+escapes are caught too). This is a byte-level check, not a full PDF parser, so
+reviewers should still open a PDF before approving it. As before, a resource
+with a PDF shows "Download PDF" on its listing in place of its link.
+
+The rules are in `feedback/uploads.py` (`RULES`).
+
+A file that passes is stored at once, so it survives an error elsewhere on the
+form and the preview step. The form carries a signed reference to it that only
+its uploader can use. When the suggestion is saved, the file is attached to the
+record. Replacing or removing a file when editing deletes the old one, but only
+if a submitter uploaded it; a reviewer's file is never deleted. Spam deletes
+the submitter's files with the record.
+
+**Storage limits:**
+
+- Each person may upload `SUBMISSION_UPLOAD_USER_DAILY_MB` (20 MB) in 24 hours.
+- All stored submission files together may not pass
+  `SUBMISSION_UPLOAD_TOTAL_MB` (500 MB). When it's full, the form asks people to
+  send their suggestion without files.
+- The daily job deletes files that were never attached to a suggestion, after
+  a day.
+
+Staff can see every upload, and how much of the total is used, under Feedback ›
+Submission uploads.
+
 ## Workflow status
 
 | Status | Meaning | Submitter can |
@@ -82,6 +126,7 @@ information (R8), counting from the request:
 - **Day 10:** one reminder to the submitter.
 - **Day 14:** the submission is closed, its record set to Rejected with the
   reason "Closed: no reply within 14 days.", and the submitter is told politely.
+- **Uploads:** files never attached to a suggestion are deleted after a day.
 
 The admin log shows these actions as the "Submissions housekeeping" account,
 which can't sign in. Running the command twice changes nothing extra.
@@ -145,5 +190,7 @@ submission back.
 | `SUBMISSIONS_INBOX_EMAIL` | empty | The official inbox for new submissions |
 | `SUBMISSIONS_CC_ORGANISM_TOOLS` | empty | Copied in on organism-specific tools (comma separated) |
 | `SUBMISSIONS_CC_OTHER` | empty | Copied in on general-use tools and resources (comma separated) |
+| `SUBMISSION_UPLOAD_USER_DAILY_MB` | `20` | Uploads each person may make in 24 hours, in MB |
+| `SUBMISSION_UPLOAD_TOTAL_MB` | `500` | All stored submission files together, in MB |
 
 Absolute links in emails use `SITE_BASE_URL`.

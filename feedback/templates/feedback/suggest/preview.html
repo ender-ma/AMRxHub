@@ -16,6 +16,16 @@
             <dd>{{ value|linebreaksbr }}</dd>
         {% endfor %}
     </dl>
+    {% for label, url, is_pdf in images %}
+        {% if is_pdf %}
+            <p class="suggest-file"><i class="fas fa-file-pdf" aria-hidden="true"></i> <a href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a></p>
+        {% else %}
+            <figure class="suggest-image">
+                <img src="{{ url }}" alt="{{ label }}">
+                <figcaption>{{ label }}</figcaption>
+            </figure>
+        {% endif %}
+    {% endfor %}
     {% if duplicates %}<p class="suggest-help">You told us this is different from a listing that looks similar.</p>{% endif %}
 
     <form method="post" action="" class="suggest-actions">

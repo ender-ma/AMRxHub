@@ -194,3 +194,25 @@
     margin: 30px 0 10px;
     text-align: center;
 }
+
+/* Uploaded logo and screenshot thumbnails */
+.suggest-image {
+    margin: 12px 0;
+}
+
+.suggest-image img {
+    display: block;
+    max-width: 320px;
+    max-height: 200px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.suggest-image figcaption {
+    margin-top: 4px;
+    font-size: 13px;
+}
+
+.suggest-file {
+    margin: 12px 0;
+}

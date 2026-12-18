@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import admin, messages
 from django.shortcuts import get_object_or_404, redirect
 from django.template.response import TemplateResponse
@@ -11,7 +12,8 @@ from . import decisions
 from . import submissions as workflow
 from .decide_forms import DecisionForm, EmailForm
 from .duplicates import find_duplicates
-from .models import ListingFlag, Submission
+from .models import ListingFlag, Submission, SubmissionUpload
+from .uploads import MB, bytes_used
 from .workdays import working_days_between
 
 
@@ -256,3 +258,32 @@ class SubmissionAdmin(admin.ModelAdmin):
         status = f", HTTP {outcome.status_code}" if outcome.status_code else ""
         self.message_user(request, f"Link check: {outcome.result} ({outcome.reason}{status}). Not saved.", level)
         return back
+
+
+@admin.register(SubmissionUpload)
+class SubmissionUploadAdmin(admin.ModelAdmin):
+    """Files uploaded with suggestions, and how much of the storage limit they use."""
+
+    list_display = ("name", "kind", "size_kb", "dimensions", "submission", "created_at", "deleted_at")
+    list_filter = ("kind", ("deleted_at", admin.EmptyFieldListFilter))
+    search_fields = ("name",)
+    readonly_fields = [f.name for f in SubmissionUpload._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    @admin.display(description="Size")
+    def size_kb(self, obj):
+        return f"{obj.size / 1024:.0f} KB"
+
+    @admin.display(description="Dimensions")
+    def dimensions(self, obj):
+        return f"{obj.width} × {obj.height}"
+
+    def changelist_view(self, request, extra_context=None):
+        used = bytes_used(deleted_at__isnull=True) / MB
+        title = f"Submission uploads: {used:.1f} MB of {settings.SUBMISSION_UPLOAD_TOTAL_MB} MB used"
+        return super().changelist_view(request, {**(extra_context or {}), "title": title})

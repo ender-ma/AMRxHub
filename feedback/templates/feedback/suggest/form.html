@@ -13,7 +13,7 @@
     <a href="{% if submission %}{% url 'feedback:submission_detail' submission.pk %}{% else %}{% url 'feedback:suggest_start' %}{% endif %}" class="back-button"><i class="fas fa-arrow-left"></i> Back</a>
 </div>
 
-<form method="post" action="" class="detail-card suggest-form" novalidate>
+<form method="post" action="" class="detail-card suggest-form" enctype="multipart/form-data" novalidate>
     {% csrf_token %}
     {{ form.started }}
     <div class="suggest-honeypot" aria-hidden="true">
@@ -43,6 +43,28 @@
         <h2>About the {{ kind }}</h2>
         {% for field in record_fields %}{% include "feedback/_field.html" %}{% endfor %}
     </section>
+
+    {% with images=form.image_fields %}{% if images %}
+    <section class="detail-section">
+        <h2>Files</h2>
+        <p class="suggest-help">Optional. Please upload only files you may share. Reviewers can add or change them.</p>
+        {% for image in images %}
+            {{ image.ref }}
+            {% if image.current_url %}
+                {% if image.is_pdf %}
+                    <p class="suggest-file"><i class="fas fa-file-pdf" aria-hidden="true"></i> <a href="{{ image.current_url }}" target="_blank" rel="noopener">Your {{ image.file.label }}</a>. Upload a new one to replace it.</p>
+                {% else %}
+                <figure class="suggest-image">
+                    <img src="{{ image.current_url }}" alt="Your {{ image.file.label|lower }}">
+                    <figcaption>Your {{ image.file.label|lower }}. Upload a new one to replace it.</figcaption>
+                </figure>
+                {% endif %}
+                {% include "feedback/_field.html" with field=image.clear %}
+            {% endif %}
+            {% include "feedback/_field.html" with field=image.file %}
+        {% endfor %}
+    </section>
+    {% endif %}{% endwith %}
 
     <section class="detail-section">
         <h2>About you</h2>

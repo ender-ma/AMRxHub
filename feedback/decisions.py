@@ -18,6 +18,7 @@ from linkcheck.mixins import LinkCheckedModel
 from main.mail import send_email_now
 from resources.models import ResourceItem
 
+from . import uploads
 from .audit import log
 from .models import Submission
 from .suggest_forms import criteria_url
@@ -210,6 +211,7 @@ def decide(submission, reviewer, code, expected_status, subject="", body="", res
             reject(record, reviewer, reason)
             log(reviewer, record, f"Rejected: {D(code).label} (submission {submission.pk}).")
         elif code == D.SPAM:
+            uploads.discard_for(submission)  # the submitter's images go with the record
             record.delete()
         submission.refresh_from_db()
         log(reviewer, submission, f"Decided: {D(code).label}.")

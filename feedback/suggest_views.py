@@ -11,6 +11,7 @@ from main import ratelimit
 from tools.models import Tool
 
 from . import submissions as workflow
+from . import uploads
 from .antispam import spam_problem, started_token
 from .models import Submission
 from .suggest_forms import FORMS, WORKFLOW_FIELDS, criteria_url
@@ -53,7 +54,8 @@ def form_context(form, kind, **extra):
 
 
 def plain(data):
-    """Posted data as a plain dict that the session can store."""
+    """Posted data as a plain dict that the session can store (files are
+    stored separately and referred to by token: see feedback/uploads.py)."""
     data = {key: data.get(key) for key in data}
     data.pop("csrfmiddlewaretoken", None)
     return data
@@ -69,23 +71,31 @@ def suggest_form(request, kind):
     check_kind(kind)
     form_class = FORMS[kind]
     if request.method == "POST":
-        form = form_class(request.POST)
+        form = form_class(request.POST, request.FILES, user=request.user)
         problem = spam_problem(request.POST)
-        if not problem and form.is_valid():
-            request.session[SESSION_KEY.format(kind)] = plain(request.POST)
+        valid = form.is_valid()
+        data = plain(request.POST)
+        if not problem:
+            data.update(form.store_uploads())  # keep good images even if other answers need fixing
+        if not problem and valid:
+            request.session[SESSION_KEY.format(kind)] = data
             return redirect("feedback:suggest_preview", kind=kind)
         if problem:
             messages.error(request, LOOKS_AUTOMATED)
-        form = form_class(with_fresh_token(request.POST))
-        form.is_valid()  # show the errors again with the new token
-        return render(request, "feedback/suggest/form.html", form_context(form, kind), status=400)
+        shown = form_class(with_fresh_token(data), user=request.user)
+        shown.is_valid()  # show the errors again with the new token
+        for name, errors in form.errors.items():  # file errors aren't repeated without the file
+            if name in shown.fields and name not in shown.errors:
+                for error in errors:
+                    shown.add_error(name, error)
+        return render(request, "feedback/suggest/form.html", form_context(shown, kind), status=400)
 
     saved = request.session.get(SESSION_KEY.format(kind))
     if saved and request.GET.get("edit"):
-        form = form_class({**saved, "started": started_token()})
+        form = form_class({**saved, "started": started_token()}, user=request.user)
     else:
-        form = form_class(initial={"started": started_token(),
-                                   "credit_name": workflow.profile_display_name(request.user)})
+        form = form_class(user=request.user, initial={"started": started_token(),
+                                                      "credit_name": workflow.profile_display_name(request.user)})
     return render(request, "feedback/suggest/form.html", form_context(form, kind))
 
 
@@ -110,7 +120,7 @@ def suggest_preview(request, kind):
     saved = request.session.get(SESSION_KEY.format(kind))
     if not saved:
         return redirect("feedback:suggest_form", kind=kind)
-    form = FORMS[kind](saved)
+    form = FORMS[kind](saved, user=request.user)
     if not form.is_valid() or spam_problem(saved):
         return redirect(reverse("feedback:suggest_form", args=[kind]) + "?edit=1")
 
@@ -124,8 +134,14 @@ def suggest_preview(request, kind):
         return redirect("feedback:suggest_thanks", pk=submission.pk)
 
     return render(request, "feedback/suggest/preview.html", {
-        "kind": kind, "rows": preview_rows(form), "duplicates": form.duplicates,
+        "kind": kind, "rows": preview_rows(form), "duplicates": form.duplicates, "images": preview_images(form),
     })
+
+
+def preview_images(form):
+    """(label, url, is_pdf) for the files that will be sent."""
+    return [(form.fields[kind].label, uploads.url(choice.name), uploads.RULES[kind].is_pdf)
+            for kind, choice in form.image_choices().items() if choice]
 
 
 @login_required
@@ -179,6 +195,20 @@ def detail_rows(data):
     return rows
 
 
+def record_images(record):
+    """(label, url, is_pdf) for a record's uploaded files."""
+    if record is None:
+        return []
+    kinds = ("logo", "screenshot") if isinstance(record, Tool) else ("image", "pdf_file")
+    files = []
+    for kind in kinds:
+        file = getattr(record, kind)
+        if file:
+            rule = uploads.RULES[kind]
+            files.append((rule.label[:1].upper() + rule.label[1:], file.url, rule.is_pdf))
+    return files
+
+
 @login_required
 def submission_detail(request, pk):
     submission = visible_submission(request, pk)
@@ -186,6 +216,7 @@ def submission_detail(request, pk):
     return render(request, "feedback/submissions/detail.html", {
         "submission": submission,
         "details": detail_rows(latest.data) if latest else [],
+        "images": record_images(submission.record),
         "status_note": STATUS_NOTES.get(submission.status, ""),
         "is_submitter": submission.submitter_id == request.user.pk,
     })
@@ -200,9 +231,13 @@ def submission_edit(request, pk):
     form_class = FORMS[submission.kind]
     record = submission.record
     if request.method == "POST":
-        form = form_class(request.POST, instance=record, editing=record)
+        form = form_class(request.POST, request.FILES, instance=record, editing=record, user=request.user)
         problem = spam_problem(request.POST)
-        if not problem and form.is_valid():
+        valid = form.is_valid()
+        data = plain(request.POST)
+        if not problem:
+            data.update(form.store_uploads())
+        if not problem and valid:
             if workflow.edit_submission(request.user, submission, form):
                 messages.success(request, "Your changes are saved.")
             else:
@@ -210,11 +245,17 @@ def submission_edit(request, pk):
             return redirect("feedback:submission_detail", pk=pk)
         if problem:
             messages.error(request, LOOKS_AUTOMATED)
-        form = form_class(with_fresh_token(request.POST), instance=record, editing=record)
-        form.is_valid()
+        shown = form_class(with_fresh_token(data), instance=submission.record, editing=submission.record,
+                           user=request.user)
+        shown.is_valid()
+        for name, errors in form.errors.items():
+            if name in shown.fields and name not in shown.errors:
+                for error in errors:
+                    shown.add_error(name, error)
+        form = shown
         status = 400
     else:
-        form = form_class(instance=record, editing=record, initial={
+        form = form_class(instance=record, editing=record, user=request.user, initial={
             "started": started_token(), "relationship": submission.relationship,
             "reviewer_notes": submission.reviewer_notes, "credit_wanted": submission.credit_wanted,
             "credit_name": submission.credit_name or workflow.profile_display_name(request.user),

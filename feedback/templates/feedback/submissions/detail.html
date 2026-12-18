@@ -31,6 +31,16 @@
                 <dd>{{ value|default:"—"|linebreaksbr }}</dd>
             {% endfor %}
         </dl>
+        {% for label, url, is_pdf in images %}
+            {% if is_pdf %}
+                <p class="suggest-file"><i class="fas fa-file-pdf" aria-hidden="true"></i> <a href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a></p>
+            {% else %}
+                <figure class="suggest-image">
+                    <img src="{{ url }}" alt="{{ label }}">
+                    <figcaption>{{ label }}</figcaption>
+                </figure>
+            {% endif %}
+        {% endfor %}
     </div>
 
     {% if is_submitter %}

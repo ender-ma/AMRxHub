@@ -15,6 +15,7 @@ from main.mail import send_email_later
 from resources.models import ResourceItem
 from tools.models import Tool
 
+from . import uploads
 from .audit import ADDITION, log
 from .models import Submission, SubmissionRevision
 
@@ -46,6 +47,9 @@ def snapshot(record, submission):
     else:
         fields = ["title", "description", "link", "link_text"]
     data = {name: getattr(record, name) for name in fields}
+    # The stored file names, so a changed file shows as changed
+    for name in ("logo", "screenshot") if isinstance(record, Tool) else ("image", "pdf_file"):
+        data[name] = getattr(record, name).name or ""
     data["category"] = record.category.name
     data["category_id"] = record.category_id
     for name in ("relationship", "reviewer_notes", "credit_wanted", "credit_name"):
@@ -85,6 +89,9 @@ def create_submission(user, kind, form):
         submission = Submission.objects.create(
             kind=kind, submitter=user, **{kind: record}, **form.workflow_data(),
         )
+        if form.image_kinds:
+            uploads.apply(record, form.image_choices(), submission)
+            record.save(update_fields=list(form.image_kinds))
         add_revision(submission, record, user)
         log(user, record, f"Suggested through the public form (submission {submission.pk}).", ADDITION)
         log(user, submission, "Submitted.", ADDITION)
@@ -106,10 +113,14 @@ def edit_submission(user, submission, form):
         record = form.save(commit=False)
         record.updated_by = user
         record.person_changed(form.changed_data, form.url_field)  # a new link restarts its strikes
-        record.save(update_fields=record_fields + ["updated_by", "updated_at", "link_fail_count"])
+        replaced = uploads.apply(record, form.image_choices(), submission)
+        record.save(update_fields=record_fields + list(form.image_kinds)
+                    + ["updated_by", "updated_at", "link_fail_count"])
         submission.refresh_from_db()
         add_revision(submission, record, user)
         log(user, record, f"Edited by the submitter (submission {submission.pk}).")
+        for name in replaced:  # delete replaced images only once the edit is saved
+            transaction.on_commit(lambda name=name: uploads.discard_name(name))
     if submission.reviewer_id:
         email_reviewer(submission, "edited")
     return True
