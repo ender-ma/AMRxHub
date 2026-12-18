@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 from unittest import mock
 
@@ -19,6 +20,7 @@ from django.template.utils import get_app_template_dirs
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from feedback.antispam import started_token
 from main.mail import send_email_later
 from resources.models import ResourceCategory, ResourceItem
 from tools.models import Tool, ToolCategory
@@ -159,8 +161,9 @@ class BackgroundEmailTests(TestCase):
         user = get_user_model().objects.create_user(email='u@example.com', password='pw-12345678')
         self.client.force_login(user)
         with self.captureOnCommitCallbacks(execute=False) as callbacks:
-            response = self.client.post(reverse('flag_tool'), json.dumps({'tool_id': 9101, 'reason': 'Broken'}),
-                                        content_type='application/json')
+            # The flag form now carries a signed start time (feedback/antispam.py)
+            data = {'tool_id': 9101, 'reason': 'Broken', 'started': started_token(at=time.time() - 10)}
+            response = self.client.post(reverse('flag_tool'), json.dumps(data), content_type='application/json')
         self.assertTrue(response.json()['success'])
         self.assertEqual(len(mail.outbox), 0)
         for callback in callbacks:

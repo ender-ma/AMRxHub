@@ -1,4 +1,5 @@
 {% extends "main_layout.html" %}
+{% load flag_tags %}
 
 {% block title %}{{ resource.title }} - Resources{% endblock %}
 
@@ -43,4 +44,6 @@
         </a>
     </div>
 </article>
+
+{% flag_button resource %}
 {% endblock %}

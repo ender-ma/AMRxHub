@@ -1,17 +1,16 @@
 import json
 
-from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.contenttypes.models import ContentType
-from django.core.cache import caches
 from django.db.models import Count, Q
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from authentication.utils import email_verified_required
+from feedback.flags import public_listing, submit_flag
+from feedback.models import ListingFlag
 from history.models import History, record_view
-from main.mail import send_email_later
 
 from .models import Tool, ToolCategory
 from .tracking import record_tool_click
@@ -57,7 +56,14 @@ def tools(request):
 def category_tools(request, category_id):
     category = get_object_or_404(ToolCategory, id=category_id, is_active=True)
     tools_qs = Tool.objects.filter(category=category, is_active=True, approval_status='approved').order_by('-is_featured', 'name')
-    return render(request, 'tools/category_tools.html', {'category': category, 'tools': tools_qs})
+    flagged_tool_ids = set()
+    if request.user.is_authenticated:
+        flagged_tool_ids = set(ListingFlag.objects.filter(
+            user=request.user, status=ListingFlag.Status.OPEN, tool__category=category,
+        ).values_list('tool_id', flat=True))
+    return render(request, 'tools/category_tools.html', {
+        'category': category, 'tools': tools_qs, 'flagged_tool_ids': flagged_tool_ids,
+    })
 
 def tool_detail(request, tool_id):
     tool = get_object_or_404(Tool, id=tool_id, is_active=True, approval_status='approved')
@@ -68,43 +74,24 @@ def tool_detail(request, tool_id):
 @login_required
 @require_POST
 def flag_tool(request):
-    data = json.loads(request.body)
-    tool = get_object_or_404(Tool, id=data.get("tool_id"))
-    reason = data.get("reason", "").strip()
-
-    if not reason:
-        return JsonResponse({
-            "success": False,
-            "message": "Please provide a reason."
-        }, status=400)
-
-    cooldown_key = f"tool-flag-cooldown:{request.user.pk}"
-
-    if not caches["shared"].add(cooldown_key, True, timeout=30):
-        return JsonResponse({
-            "success": False,
-            "message": "Please wait 30 seconds before sending another flag."
-        }, status=429)
-
-    # Sent in the background so the user gets a reply straight away
-    send_email_later(
-        f"Tool flagged: {tool.name}",
-        (
-            f"Tool: {tool.name}\n"
-            f"Tool URL: {tool.url}\n"
-            f"Tool ID: {tool.id}\n"
-            f"Tool Category: {tool.category.name}\n"
-            f"Tool Created: {tool.created_at}\n"
-            f"Tool Last Updated: {tool.updated_at}\n"
-            f"Tool Creator: {tool.added_by or 'Unknown'}\n"
-            f"Flagged by: {request.user.email}\n\n"
-            f"Reason:\n{reason}"
-        ),
-        [settings.TOOL_FLAG_EMAIL],
-        label="tool flag",
-    )
-
-    return JsonResponse({
-        "success": True,
-        "message": "Thank you. The tool has been flagged."
-    })
+    """The original flag endpoint, kept for existing callers. It accepts JSON
+    (tool_id or resource_id, reason, comment) or a form post, and shares its
+    checks, saving and email to TOOL_FLAG_EMAIL with the flag form page."""
+    if request.content_type == "application/json":
+        try:
+            data = json.loads(request.body or b"{}")
+        except ValueError:
+            return JsonResponse({"success": False, "message": "Invalid request."}, status=400)
+        if not isinstance(data, dict):
+            return JsonResponse({"success": False, "message": "Invalid request."}, status=400)
+    else:
+        data = request.POST
+    kind, pk = ("resource", data.get("resource_id")) if data.get("resource_id") else ("tool", data.get("tool_id"))
+    try:
+        listing = public_listing(kind, int(pk))
+    except (TypeError, ValueError):
+        listing = None
+    if listing is None:
+        raise Http404("No such listing.")
+    outcome = submit_flag(request, listing, data)
+    return JsonResponse(outcome.as_json(), status=outcome.status)

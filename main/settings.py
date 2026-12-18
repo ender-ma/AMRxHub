@@ -98,6 +98,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "drf_spectacular",
     "linkcheck",
+    "feedback",
     "drf_spectacular_sidecar",  # Swagger UI and ReDoc files, served locally rather than from a CDN
     "api",
 ]
@@ -266,7 +267,7 @@ COOKIE_POLICY_VERSION = "1.0"
 
 LEGAL_ENTITY_NAME = os.environ.get("LEGAL_ENTITY_NAME", "").strip() or "Helix Biogen Institute"
 LEGAL_ADDRESS = os.environ.get("LEGAL_ADDRESS", "").strip()  # street part; "Ogbomoso, ..." is always shown
-CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "").strip() or "amrtool344@gmail.com"
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "").strip() or "admin@helixbiogeninstitute.org"
 HOSTING_REGION = os.environ.get("HOSTING_REGION", "").strip()
 DATABASE_REGION = os.environ.get("DATABASE_REGION", "").strip()
 ANALYTICS_REGION = os.environ.get("ANALYTICS_REGION", "").strip()
@@ -509,7 +510,7 @@ SPECTACULAR_SETTINGS = {
     ),
     "VERSION": API_VERSION,
     # Fixed values, not CONTACT_EMAIL / SITE_BASE_URL, so openapi.yaml is the same everywhere
-    "CONTACT": {"name": "AMRx Hub", "email": "amrtool344@gmail.com", "url": "https://amrxhub.helixbiogeninstitute.org"},
+    "CONTACT": {"name": "AMRx Hub", "email": "admin@helixbiogeninstitute.org", "url": "https://amrxhub.helixbiogeninstitute.org"},
     "LICENSE": {"name": f"Metadata licence: {METADATA_LICENCE}"},
     "SCHEMA_PATH_PREFIX": r"/api/v1",
     "SERVE_INCLUDE_SCHEMA": False,

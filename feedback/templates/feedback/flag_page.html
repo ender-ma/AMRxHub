@@ -1,0 +1,32 @@
+{% extends "main_layout.html" %}
+{% load static %}
+
+{% block title %}Flag {{ listing }} - AMRx Hub{% endblock %}
+
+{% block hero_class %}page-hero--compact{% endblock %}
+{% block hero_label %}<i class="fas fa-flag"></i> Flag this listing{% endblock %}
+{% block hero_title %}{% if kind == "tool" %}{{ listing.name }}{% else %}{{ listing.title }}{% endif %}{% endblock %}
+{% block hero_text %}Tell our curators what needs fixing.{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'feedback/flag.css' %}">{% endblock %}
+
+{% block content %}
+<div class="section-top">
+    <a href="{{ back_url }}" class="back-button"><i class="fas fa-arrow-left"></i> Back to the listing</a>
+</div>
+
+<article class="detail-card flag-page">
+    {% if already_flagged %}
+        <p class="flag-page__notice" role="status">You've already flagged this listing. Thank you.</p>
+    {% else %}
+        <form method="post" action="" class="flag-form" novalidate>
+            {% if error %}<p class="flag-form__error" role="alert">{{ error }}</p>{% endif %}
+            {% include "feedback/_flag_fields.html" %}
+            <div class="flag-form__actions">
+                <a href="{{ back_url }}" class="nav-button-outline">Cancel</a>
+                <button type="submit" class="nav-button">Send flag</button>
+            </div>
+        </form>
+    {% endif %}
+</article>
+{% endblock %}

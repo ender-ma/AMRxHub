@@ -1,0 +1,24 @@
+{% comment %}The flag form's fields. Used by the modal and by the no-JavaScript page.{% endcomment %}
+{% csrf_token %}
+{{ form.started }}
+<div class="flag-honeypot" aria-hidden="true">
+    <label for="{{ form.website.id_for_label }}">{{ form.website.label }}</label>
+    {{ form.website }}
+</div>
+
+<fieldset class="flag-reasons">
+    <legend>{{ form.reason.label }}</legend>
+    {% for radio in form.reason %}
+        <label class="flag-reason">{{ radio.tag }} <span>{{ radio.choice_label }}</span></label>
+    {% endfor %}
+    <p class="flag-field-error" data-flag-field-error="reason"{% if not form.reason.errors %} hidden{% endif %}>{{ form.reason.errors|join:" " }}</p>
+</fieldset>
+
+<div class="flag-comment">
+    <label for="{{ form.comment.id_for_label }}">{{ form.comment.label }}</label>
+    {{ form.comment }}
+    <p class="flag-help">{{ form.comment.help_text }}</p>
+    <p class="flag-field-error" data-flag-field-error="comment"{% if not form.comment.errors %} hidden{% endif %}>{{ form.comment.errors|join:" " }}</p>
+</div>
+
+<p class="flag-privacy">Your report and email address go only to our curation team, so they can check it and reply to you.</p>

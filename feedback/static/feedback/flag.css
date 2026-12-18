@@ -1,0 +1,162 @@
+/* Floating Flag button and flag modal. Uses the site's tokens from main.css. */
+
+.flag-fab {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    /* Below the sticky nav (1000), menus and every modal, including the cookie dialog (10000) */
+    z-index: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 10px 18px;
+    border: 1px solid #fca5a5;
+    border-radius: 999px;
+    background: #fff;
+    color: #b91c1c;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: var(--shadow-strong, 0 14px 36px rgba(40, 44, 90, 0.12));
+}
+
+.flag-fab:hover {
+    background: #fef2f2;
+    color: #991b1b;
+}
+
+.flag-fab:focus-visible,
+.flag-dialog :focus-visible {
+    outline: 3px solid var(--primary-dark, #5a67d8);
+    outline-offset: 3px;
+}
+
+/* Room at the end of the page so the button never covers the last content */
+.flag-fab-spacer {
+    height: 72px;
+}
+
+@media (max-width: 650px) {
+    .flag-fab {
+        padding: 8px 14px;
+        font-size: 14px;
+    }
+}
+
+@media print {
+    .flag-fab,
+    .flag-fab-spacer,
+    .flag-dialog {
+        display: none !important;
+    }
+}
+
+.flag-dialog {
+    width: min(480px, calc(100% - 32px));
+    max-height: calc(100% - 32px);
+    padding: 26px 24px 22px;
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+
+.flag-dialog::backdrop {
+    background: rgba(31, 41, 55, 0.55);
+}
+
+.flag-dialog__panel {
+    position: relative;
+}
+
+.flag-dialog__title {
+    margin: 0 32px 16px 0;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.flag-dialog__close {
+    position: absolute;
+    top: -12px;
+    right: -8px;
+    width: 44px;
+    height: 44px;
+    border: none;
+    background: none;
+    color: var(--muted, #6b7280);
+    font-size: 26px;
+    line-height: 1;
+}
+
+.flag-reasons {
+    margin: 0 0 16px;
+    padding: 0;
+    border: 0;
+}
+
+.flag-reasons legend {
+    margin-bottom: 8px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.flag-reason {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+    font-size: 14px;
+}
+
+.flag-comment label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+.flag-comment textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: var(--radius-sm, 7px);
+    font: inherit;
+    resize: vertical;
+}
+
+.flag-help,
+.flag-privacy {
+    margin: 6px 0 0;
+    color: var(--muted, #6b7280);
+    font-size: 13px;
+}
+
+.flag-field-error,
+.flag-form__error {
+    margin: 6px 0 0;
+    color: #b91c1c;
+    font-size: 14px;
+}
+
+.flag-form__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+/* The honeypot: off-screen for people, still in the form for bots */
+.flag-honeypot {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.flag-page__notice {
+    margin: 0;
+    font-size: 16px;
+}

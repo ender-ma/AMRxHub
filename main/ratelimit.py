@@ -9,7 +9,7 @@ import time
 
 from django.core.cache import caches
 
-from .net import client_ip
+from .net import client_ip, real_client_ip
 
 
 def _key(scope, identifier, window):
@@ -33,3 +33,8 @@ def allow(scope, identifier, limit, window):
 
 def allow_ip(request, scope, limit, window):
     return allow(scope, client_ip(request) or "unknown", limit, window)
+
+
+def allow_real_ip(request, scope, limit, window):
+    """Like allow_ip(), but identifies the visitor by X-Real-IP."""
+    return allow(scope, real_client_ip(request) or "unknown", limit, window)

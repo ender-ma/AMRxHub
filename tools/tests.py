@@ -1,4 +1,5 @@
 import json
+import time
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
@@ -7,6 +8,8 @@ from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+
+from feedback.antispam import started_token
 
 from .models import Tool, ToolCategory, ToolClick
 from .tracking import click_statistics
@@ -139,6 +142,8 @@ class FlagToolTests(TestCase):
         self.url = reverse('flag_tool')
 
     def post(self, data):
+        # The flag form now carries a signed start time (feedback/antispam.py)
+        data = {'started': started_token(at=time.time() - 10), **data}
         return self.client.post(self.url, json.dumps(data), content_type='application/json')
 
     def test_requires_login(self):

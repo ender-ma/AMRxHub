@@ -34,7 +34,7 @@
             <!-- Login Form -->
             <form action="{% url 'authentication:login' %}" method="post">
                 {% csrf_token %}
-                <input type="hidden" name="next" value="{{ request.GET.next }}">
+                <input type="hidden" name="next" value="{% firstof request.POST.next request.GET.next %}">
                 
                 <div class="input-group">
                     <label for="login-email">Email:</label>
@@ -52,7 +52,7 @@
             <br>
 
             <!-- Google Login Button -->
-            <form method="post" action="{% provider_login_url 'google' process='login' next='/' %}" class="google-form">
+            <form method="post" action="{% provider_login_url 'google' process='login' next=request.GET.next|default:'/' %}" class="google-form">
                 {% csrf_token %}
                 <button type="submit" class="google-btn">
                 <svg class="google-logo" viewBox="0 0 24 24" width="20" height="20">
@@ -69,7 +69,7 @@
             <p class="auth-switch">
                 <a href="{% url 'authentication:password_reset' %}">Forgot your Password?</a>
             </p>
-            <p class="auth-switch">Don't have an account? <a href="{% url 'authentication:signup' %}">Sign Up</a></p>
+            <p class="auth-switch">Don't have an account? <a href="{% url 'authentication:signup' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}">Sign Up</a></p>
         </div>
     </div>
     

@@ -1,0 +1,31 @@
+{% load static %}
+{% comment %}
+The flag modal (native <dialog>). Links with class js-flag-open open it and
+set where the form posts (their href). Signed-in users only: guests follow the
+link, which asks them to sign in first.
+{% endcomment %}
+{% if user.is_authenticated %}
+<link rel="stylesheet" href="{% static 'feedback/flag.css' %}">
+<dialog class="flag-dialog" id="flag-dialog" aria-labelledby="flag-dialog-title">
+    <div class="flag-dialog__panel" data-flag-panel="form">
+        <button type="button" class="flag-dialog__close" data-flag-close aria-label="Close">&times;</button>
+        <h2 class="flag-dialog__title" id="flag-dialog-title">Flag <span data-flag-name>this listing</span></h2>
+        <form method="post" action="" class="flag-form" data-flag-form novalidate>
+            {% include "feedback/_flag_fields.html" %}
+            <p class="flag-form__error" role="alert" data-flag-error hidden></p>
+            <div class="flag-form__actions">
+                <button type="button" class="nav-button-outline" data-flag-close>Cancel</button>
+                <button type="submit" class="nav-button" data-flag-submit>Send flag</button>
+            </div>
+        </form>
+    </div>
+    <div class="flag-dialog__panel" data-flag-panel="done" hidden>
+        <h2 class="flag-dialog__title" tabindex="-1" data-flag-done-title>Thank you</h2>
+        <p role="status" data-flag-done-message></p>
+        <div class="flag-form__actions">
+            <button type="button" class="nav-button" data-flag-close>Close</button>
+        </div>
+    </div>
+</dialog>
+<script src="{% static 'feedback/flag.js' %}" defer></script>
+{% endif %}

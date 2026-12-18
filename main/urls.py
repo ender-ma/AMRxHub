@@ -52,6 +52,7 @@ urlpatterns = [
     path('announcements/', views.all_announcements, name='all_announcements'),
 
     path("api/flag-tool", flag_tool, name="flag_tool"),
+    path('', include('feedback.urls', namespace='feedback')),
 
 
     path('sitemap.xml', cache_page(60 * 60)(sitemap), {'sitemaps': SITEMAPS}, name='sitemap'),

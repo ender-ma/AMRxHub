@@ -1,0 +1,13 @@
+{% load static %}
+{% comment %}
+Floating Flag button for a tool or resource detail page. Without JavaScript
+(or for guests, who must sign in first) it is a link to the flag form page.
+{% endcomment %}
+<link rel="stylesheet" href="{% static 'feedback/flag.css' %}">
+<a href="{{ flag_url }}" class="flag-fab js-flag-open" aria-label="Flag this listing"
+   data-listing-name="{{ listing_name }}"{% if already_flagged %} data-flagged="true"{% endif %}>
+    <i class="fas fa-flag" aria-hidden="true"></i>
+    <span class="flag-fab__label">Flag</span>
+</a>
+<div class="flag-fab-spacer" aria-hidden="true"></div>
+{% include "feedback/flag_dialog.html" %}
