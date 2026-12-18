@@ -17,3 +17,10 @@ def client_ip(request):
         if len(entries) >= proxy_count:
             return entries[-proxy_count]
     return request.META.get("REMOTE_ADDR", "")
+
+
+def real_client_ip(request):
+    """The visitor's IP address from X-Real-IP, which Railway's edge sets on
+    every request (see api/throttling.py). Falls back to client_ip() where the
+    header is missing, as in local development and tests."""
+    return request.META.get("HTTP_X_REAL_IP", "").strip() or client_ip(request)

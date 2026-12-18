@@ -1,0 +1,60 @@
+{% extends "admin/change_form.html" %}
+{% comment %}
+Submission page for reviewers: the actions sit above the (read-only) form, in
+the object-tools block, because forms can't be nested inside the admin form.
+{% endcomment %}
+
+{% block object-tools %}
+{{ block.super }}
+{% if submission %}
+<div class="module aligned" style="margin-bottom:20px">
+    <h2>Review</h2>
+    <div class="form-row">
+        {% if submission.decision_email_sent is False %}
+            <p class="errornote">The decision email was not sent.</p>
+            <form method="post" action="{% url 'admin:feedback_submission_resend' submission.pk %}" style="margin-bottom:10px">{% csrf_token %}
+                <input type="submit" value="Resend the decision email">
+            </form>
+        {% endif %}
+        {% if own_submission %}
+            <p class="errornote">You submitted this yourself, so please pass it to another editor to review.</p>
+        {% endif %}
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+            {% if can_start and not own_submission %}
+                <form method="post" action="{% url 'admin:feedback_submission_start_review' submission.pk %}">{% csrf_token %}
+                    <input type="submit" class="default" value="Start review">
+                </form>
+            {% endif %}
+            {% if can_decide and not own_submission %}
+                <a class="button" href="{% url 'admin:feedback_submission_decide' submission.pk %}">Decide</a>
+            {% endif %}
+            {% if link %}
+                <form method="post" action="{% url 'admin:feedback_submission_check_link' submission.pk %}">{% csrf_token %}
+                    <input type="submit" value="Check link now">
+                </form>
+                <span class="help">Link: {{ link }}</span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="module" style="margin-bottom:20px">
+    <h2>Revisions from the submitter (changed fields highlighted)</h2>
+    {% for revision, changed in revisions %}
+        <details {% if forloop.first %}open{% endif %} style="padding:8px 12px;border-bottom:1px solid var(--hairline-color)">
+            <summary><strong>Revision {{ revision.number }}</strong> · {{ revision.saved_at|date:"j M Y H:i" }}{% if changed %} · changed: {{ changed|join:", " }}{% endif %}</summary>
+            <table style="width:100%">
+                {% for key, value in revision.data.items %}{% if key != "category_id" %}
+                <tr{% if key in changed %} style="background:#fff3cd"{% endif %}>
+                    <th style="width:200px">{{ key }}{% if key in changed %} <em>(changed)</em>{% endif %}</th>
+                    <td style="white-space:pre-wrap">{{ value }}</td>
+                </tr>
+                {% endif %}{% endfor %}
+            </table>
+        </details>
+    {% empty %}
+        <p style="padding:8px 12px">No revisions.</p>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

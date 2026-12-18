@@ -1,0 +1,43 @@
+{% extends "main_layout.html" %}
+{% load static %}
+
+{% block title %}My submissions - AMRx Hub{% endblock %}
+{% block hero_class %}page-hero--compact{% endblock %}
+{% block hero_label %}<i class="fas fa-lightbulb"></i> Your account{% endblock %}
+{% block hero_title %}My submissions{% endblock %}
+{% block hero_text %}Tools and resources you've suggested.{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'feedback/suggest.css' %}">{% endblock %}
+
+{% block content %}
+<section class="page-section">
+    <div class="section-top">
+        <div class="section-heading"><h2>Your suggestions</h2></div>
+        <a href="{% url 'feedback:suggest_start' %}" class="nav-button"><i class="fas fa-plus" aria-hidden="true"></i> Suggest a tool or resource</a>
+    </div>
+
+    {% if submissions %}
+    <div class="panel table-responsive">
+        <table class="suggest-table">
+            <thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th scope="col">Status</th><th scope="col">Sent</th><th scope="col">Decided</th></tr></thead>
+            <tbody>
+                {% for submission in submissions %}
+                <tr>
+                    <td><a href="{% url 'feedback:submission_detail' submission.pk %}">{{ submission.name }}</a></td>
+                    <td>{{ submission.get_kind_display }}</td>
+                    <td><span class="suggest-status suggest-status--{{ submission.status }}">{{ submission.get_status_display }}</span></td>
+                    <td>{{ submission.submitted_at|date:"j M Y" }}</td>
+                    <td>{{ submission.decided_at|date:"j M Y"|default:"—" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-lightbulb"></i>
+        <h3>No suggestions yet</h3>
+        <p>Know an AMR tool or resource that should be here? <a href="{% url 'feedback:suggest_start' %}">Suggest it</a>.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

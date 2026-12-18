@@ -1,0 +1,18 @@
+{% extends "main_layout.html" %}
+
+{% block title %}Thank you - AMRx Hub{% endblock %}
+{% block hero_class %}page-hero--compact{% endblock %}
+{% block hero_label %}<i class="fas fa-check"></i> Suggestion sent{% endblock %}
+{% block hero_title %}Thank you{% endblock %}
+{% block hero_text %}We've received your suggestion.{% endblock %}
+
+{% block content %}
+<article class="detail-card">
+    <p>We've emailed you a copy. A curator will review <strong>{{ submission.name }}</strong> and normally decides within 10 working days.</p>
+    <p>You can edit it until a reviewer starts.</p>
+    <div class="suggest-actions">
+        <a href="{% url 'feedback:my_submissions' %}" class="nav-button">My submissions</a>
+        <a href="{% url 'feedback:suggest_start' %}" class="nav-button-outline">Suggest another</a>
+    </div>
+</article>
+{% endblock %}

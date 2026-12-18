@@ -1,0 +1,20 @@
+{% comment %}One form field: label, input, help text and errors. Plain markup, easy to restyle.{% endcomment %}
+{% with widget_type=field.widget_type %}
+<div class="suggest-field suggest-field--{{ widget_type }}{% if field.errors %} suggest-field--error{% endif %}">
+    {% if widget_type == "radioselect" %}
+        <fieldset>
+            <legend>{{ field.label }}{% if field.field.required %} <span class="suggest-required" aria-hidden="true">*</span>{% endif %}</legend>
+            {% for radio in field %}
+                <label class="suggest-choice">{{ radio.tag }} <span>{{ radio.choice_label }}</span></label>
+            {% endfor %}
+        </fieldset>
+    {% elif widget_type == "checkbox" %}
+        <label class="suggest-choice" for="{{ field.id_for_label }}">{{ field }} <span>{{ field.label }}</span></label>
+    {% else %}
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="suggest-required" aria-hidden="true">*</span>{% endif %}</label>
+        {{ field }}
+    {% endif %}
+    {% if field.help_text %}<p class="suggest-help" id="{{ field.auto_id }}_help">{{ field.help_text }}</p>{% endif %}
+    {% for error in field.errors %}<p class="suggest-error">{{ error }}</p>{% endfor %}
+</div>
+{% endwith %}

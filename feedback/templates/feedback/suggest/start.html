@@ -1,0 +1,58 @@
+{% extends "main_layout.html" %}
+{% load static %}
+
+{% block title %}Suggest a tool or resource - AMRx Hub{% endblock %}
+{% block hero_class %}page-hero--compact{% endblock %}
+{% block hero_label %}<i class="fas fa-lightbulb"></i> Suggest{% endblock %}
+{% block hero_title %}Suggest a tool or resource{% endblock %}
+{% block hero_text %}Help us grow AMRx Hub. Our curators review every suggestion.{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'feedback/suggest.css' %}">{% endblock %}
+
+{% block content %}
+<article class="detail-card suggest-start">
+    <div class="detail-section">
+        <h2>How it works</h2>
+        <p>Tell us about an antimicrobial resistance (AMR) tool or resource that isn't on AMRx Hub yet. A curator checks it against our inclusion criteria, completes the listing and decides within 10 working days. We email you either way, and you can edit your suggestion until a reviewer starts.</p>
+        <p>We list only what fits our <a href="{% url 'curation_policy' %}">curation policy</a>: AMR tools and resources that are relevant, reachable and accurately described. Featured and Sponsored labels never affect what we list.</p>
+    </div>
+
+    <div class="detail-section suggest-columns">
+        <section>
+            <h3><i class="fas fa-toolbox" aria-hidden="true"></i> What counts as a tool</h3>
+            <ul>
+                <li>A web platform people can use without coding.</li>
+                <li>Interactive: you give it input, it runs and you get results.</li>
+                <li>Aimed at the ESKAPE pathogens or <em>Mycobacterium tuberculosis</em>, or a general-use AMR analysis tool.</li>
+            </ul>
+        </section>
+        <section>
+            <h3><i class="fas fa-book" aria-hidden="true"></i> What counts as a resource</h3>
+            <ul>
+                <li>Supports AMR research, education, practice or knowledge.</li>
+                <li>Fits one of our six focus areas: AMR knowledge and publications; surveillance and AMR data; One Health and sector resources; guidelines, policies and stewardship; laboratory protocols and training; environmental AMR and antimicrobial pollution.</li>
+                <li>Reachable through a working link.</li>
+            </ul>
+        </section>
+    </div>
+    <p>Read the full <a href="{{ criteria_url }}">inclusion criteria</a> before you start.</p>
+
+    <div class="detail-section suggest-helper" data-suggest-helper>
+        <h3 id="helper-question">Not sure which to choose?</h3>
+        <p>Can people use it in a web browser to analyse their own data and get results, without coding?</p>
+        <div class="suggest-helper__answers" role="group" aria-labelledby="helper-question">
+            <a href="#answer-yes" class="nav-button-outline">Yes</a>
+            <a href="#answer-no" class="nav-button-outline">No</a>
+        </div>
+        <p id="answer-yes" class="suggest-helper__answer">Then it's probably a <strong>tool</strong>.</p>
+        <p id="answer-no" class="suggest-helper__answer">Then it's probably a <strong>resource</strong>. Reviewers may move a suggestion to the other directory if it fits better there.</p>
+    </div>
+
+    <div class="detail-section suggest-actions">
+        <a href="{% url 'feedback:suggest_form' 'tool' %}" class="nav-button"><i class="fas fa-toolbox" aria-hidden="true"></i> Suggest a tool</a>
+        <a href="{% url 'feedback:suggest_form' 'resource' %}" class="nav-button"><i class="fas fa-book" aria-hidden="true"></i> Suggest a resource</a>
+    </div>
+    {% if not user.is_authenticated %}
+        <p class="suggest-help">You'll need to sign in, or create a free account, and verify your email address first.</p>
+    {% endif %}
+</article>
+{% endblock %}

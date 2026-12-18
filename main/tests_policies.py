@@ -40,12 +40,12 @@ class PolicyPageTests(TestCase):
                 self.assertNotIn('[', self.text(response).split('How to cite')[0])
 
     # .env is loaded during tests too, so pin the values each test relies on
-    @override_settings(LEGAL_ENTITY_NAME='Helix Biogen Institute', LEGAL_ADDRESS='', CONTACT_EMAIL='amrtool344@gmail.com',
+    @override_settings(LEGAL_ENTITY_NAME='Helix Biogen Institute', LEGAL_ADDRESS='', CONTACT_EMAIL='admin@helixbiogeninstitute.org',
                        HOSTING_REGION='', DATABASE_REGION='', ANALYTICS_REGION='', LEGAL_LAST_UPDATED='')
     def test_defaults_when_settings_are_empty(self):
         response = self.client.get(reverse('privacy_policy'))
         self.assertContains(response, 'operated by Helix Biogen Institute, Ogbomoso, Oyo State, Nigeria.')
-        self.assertContains(response, 'mailto:amrtool344@gmail.com')
+        self.assertContains(response, 'mailto:admin@helixbiogeninstitute.org')
         self.assertContains(response, '<td>Outside Nigeria</td>', count=3)
         self.assertNotContains(response, 'Last updated')
         self.assertNotContains(self.client.get(reverse('authentication:terms')), 'Institue')

@@ -1,4 +1,5 @@
 {% extends "main_layout.html" %}
+{% load flag_tags %}
 
 {% block title %}{{ tool.name }} - Tool Details{% endblock %}
 
@@ -14,6 +15,7 @@
         {% if tool.is_featured %}
             <span class="pill pill--gold"><i class="fas fa-star"></i> Featured</span>
         {% endif %}
+        {% include "feedback/suggested_by.html" with record=tool %}
     </div>
 
     <button type="button" class="back-button" onclick="window.history.back();">
@@ -91,6 +93,8 @@
         </a>
     </div>
 </article>
+
+{% flag_button tool %}
 
 <style>
     .tool-pills {

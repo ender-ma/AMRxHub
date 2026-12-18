@@ -10,21 +10,25 @@ import dns.resolver
 from functools import wraps
 from django.contrib import messages
 from django.shortcuts import redirect
+from django.contrib.auth.views import redirect_to_login
 
-def email_verified_required(view_func):
-    @wraps(view_func)
-    def _wrapped(request, *args, **kwargs):
-        if not request.user.is_authenticated:
-            return redirect("authentication:login")
-        if not request.user.is_email_verified:
-            messages.warning(
-                request,
-                "Please verify your email to access the history page.",
-                extra_tags="auto-dismiss-5s",
-            )
-            return redirect("profil:profile")
-        return view_func(request, *args, **kwargs)
-    return _wrapped
+def email_verified_required(view_func=None, *, message="Please verify your email to access the history page.",
+                            keep_next=False):
+    """Signed-in users with a verified email only. Others go to sign in (with
+    `next` back here when keep_next is set) or to their profile to verify."""
+    def decorator(view):
+        @wraps(view)
+        def _wrapped(request, *args, **kwargs):
+            if not request.user.is_authenticated:
+                if keep_next:
+                    return redirect_to_login(request.get_full_path())
+                return redirect("authentication:login")
+            if not request.user.is_email_verified:
+                messages.warning(request, message, extra_tags="auto-dismiss-5s")
+                return redirect("profil:profile")
+            return view(request, *args, **kwargs)
+        return _wrapped
+    return decorator(view_func) if view_func is not None else decorator
 
 
 def generate_verification_token():

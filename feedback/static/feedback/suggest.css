@@ -1,0 +1,218 @@
+/* Suggest a tool or resource, and My submissions. Plain styles on the site's tokens, easy to restyle. */
+
+.suggest-form h2,
+.suggest-start h2 {
+    margin: 0 0 14px;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.suggest-field {
+    margin-bottom: 18px;
+}
+
+.suggest-field > label,
+.suggest-field legend {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.suggest-field fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.suggest-field input[type="text"],
+.suggest-field input[type="url"],
+.suggest-field input[type="email"],
+.suggest-field select,
+.suggest-field textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: var(--radius-sm, 7px);
+    background: #fff;
+    font: inherit;
+}
+
+.suggest-field textarea {
+    resize: vertical;
+}
+
+.suggest-field input:focus-visible,
+.suggest-field select:focus-visible,
+.suggest-field textarea:focus-visible {
+    outline: 3px solid var(--primary-dark, #5a67d8);
+    outline-offset: 1px;
+}
+
+.suggest-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-height: 32px;
+    font-weight: 400;
+}
+
+.suggest-choice input {
+    margin-top: 4px;
+}
+
+.suggest-required {
+    color: #b91c1c;
+}
+
+.suggest-help {
+    margin: 6px 0 0;
+    color: var(--muted, #6b7280);
+    font-size: 13px;
+}
+
+.suggest-error {
+    margin: 6px 0 0;
+    color: #b91c1c;
+    font-size: 14px;
+}
+
+.suggest-field--error input,
+.suggest-field--error select,
+.suggest-field--error textarea {
+    border-color: #b91c1c;
+}
+
+.suggest-summary,
+.suggest-duplicates {
+    margin-bottom: 20px;
+    padding: 14px 16px;
+    border: 1px solid #fca5a5;
+    border-radius: var(--radius-sm, 7px);
+    background: #fef2f2;
+}
+
+.suggest-duplicates h2 {
+    font-size: 17px;
+}
+
+.suggest-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.suggest-actions form {
+    margin: 0;
+}
+
+.suggest-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 24px;
+}
+
+.suggest-helper__answers {
+    display: flex;
+    gap: 10px;
+    margin: 10px 0;
+}
+
+.suggest-helper__answer {
+    display: none;
+}
+
+.suggest-helper__answer:target {
+    display: block;
+    font-size: 15px;
+}
+
+.suggest-preview {
+    display: grid;
+    grid-template-columns: minmax(140px, 220px) 1fr;
+    gap: 8px 20px;
+    margin: 0;
+}
+
+.suggest-preview dt {
+    font-weight: 600;
+}
+
+.suggest-preview dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 650px) {
+    .suggest-preview {
+        grid-template-columns: 1fr;
+    }
+
+    .suggest-preview dd {
+        margin-bottom: 10px;
+    }
+}
+
+.suggest-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.suggest-table th,
+.suggest-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border, #e5e7eb);
+    text-align: left;
+}
+
+.suggest-status {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--primary-light, #eef0fd);
+    font-size: 13px;
+}
+
+.suggest-status--accepted,
+.suggest-status--accepted_as_resource { background: #dcfce7; }
+.suggest-status--rejected,
+.suggest-status--spam { background: #fee2e2; }
+.suggest-status--info_requested { background: #fef3c7; }
+
+.suggest-honeypot {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+/* "Suggest a tool or resource" call to action on directory and search pages */
+.suggest-cta {
+    margin: 30px 0 10px;
+    text-align: center;
+}
+
+/* Uploaded logo and screenshot thumbnails */
+.suggest-image {
+    margin: 12px 0;
+}
+
+.suggest-image img {
+    display: block;
+    max-width: 320px;
+    max-height: 200px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.suggest-image figcaption {
+    margin-top: 4px;
+    font-size: 13px;
+}
+
+.suggest-file {
+    margin: 12px 0;
+}

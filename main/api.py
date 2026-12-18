@@ -40,7 +40,7 @@ def search_catalog(request):
 
     tools = (
         Tool.objects.select_related("category")
-        .filter(is_active=True, approval_status="approved")
+        .filter(is_active=True, approval_status="approved", category__is_active=True)
         .only("id", "name", "short_description", "category__name", "category__category_type")
     )
     for tool in tools:

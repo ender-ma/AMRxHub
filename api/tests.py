@@ -230,7 +230,7 @@ class FieldTests(APITestCase):
         self.assertEqual(list(data), [
             "slug", "name", "short_description", "description", "tool_type", "tool_type_label",
             "url", "category", "institution", "author", "version", "licence", "requirements",
-            "features", "created_at", "updated_at", "page_url",
+            "features", "created_at", "updated_at", "page_url", "suggested_by_name",
         ])
         self.assertEqual(data["category"], {
             "slug": "klebsiella-pneumoniae", "name": "Klebsiella pneumoniae",
@@ -244,6 +244,7 @@ class FieldTests(APITestCase):
         data = self.get_json("/api/v1/resources/amr-primer/")
         self.assertEqual(list(data), [
             "slug", "title", "description", "link", "category", "created_at", "updated_at", "page_url",
+            "suggested_by_name",
         ])
         self.assertEqual(data["category"]["kind"], "resource")
         self.assertIsNone(data["category"]["category_type"])

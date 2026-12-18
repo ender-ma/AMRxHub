@@ -9,7 +9,7 @@
 
 <div class="blog-content">
 <p>Every tool and resource on AMRx Hub is chosen and checked by our curation team against the criteria below. This is the public summary of our internal Curation Policy (v0.1.0). It also explains how developers can ask for changes and how we handle reports.</p>
-<h2>1. What we list</h2>
+<h2 id="what-we-list">1. What we list</h2>
 <p><strong>Tools</strong> are interactive applications that let you analyse AMR data without writing code. You provide an input, run a process and receive a result. Each tool must either target a priority pathogen or be a general-use AMR application. Our priority pathogens are currently the ESKAPE group and <em>Mycobacterium tuberculosis</em>.</p>
 <p><strong>Resources</strong> support AMR research, education or practice. They must be reachable through a working link or a downloadable file. They fall into six areas:</p>
 <ul>
@@ -20,7 +20,7 @@
 <li>laboratory protocols and training</li>
 <li>environmental AMR and antimicrobial pollution</li>
 </ul>
-<h2>2. What we do not list</h2>
+<h2 id="what-we-do-not-list">2. What we do not list</h2>
 <ul>
 <li>Analysis tools that need programming knowledge to use. These may still appear as resources where they are useful.</li>
 <li>Material with no main application or relevance to antimicrobial resistance.</li>
@@ -35,7 +35,7 @@
 <h2>4. Featured and Sponsored</h2>
 <p>A <strong>Featured</strong> label marks an unpaid pick by our curators. A <strong>Sponsored</strong> label marks a paid placement under our Sponsorship and Advertising Policy. Payment never affects whether an item is listed, how it is described or where it appears in search.</p>
 <h2>5. Suggesting a tool or resource</h2>
-<p>Email <a href="mailto:{{ CONTACT_EMAIL }}">{{ CONTACT_EMAIL }}</a> with the subject &quot;Suggest a tool&quot; or &quot;Suggest a resource&quot;, and include a link and a short description. We review suggestions in the order they arrive.</p>
+<p>Use our <a href="{% url 'feedback:suggest_start' %}">Suggest a tool or resource</a> form. You need a free account with a verified email address. A curator checks each suggestion against sections 1 and 2 and normally decides within 10 working days. We email you the decision either way, and you can edit your suggestion until a reviewer starts. If you agree, the listing can show your name as the person who suggested it; you can remove this at any time.</p>
 <h2>6. Corrections and removal requests</h2>
 <p>If you develop or own a listed resource, email us with the subject &quot;Listing request&quot;. We may ask you to confirm that you represent the resource. We will:</p>
 <ul>
@@ -47,7 +47,7 @@
 <h2>7. Broken links and retired resources</h2>
 <p>We check listings regularly. If a link stays broken or a tool stays unavailable for 30 days, we hide the listing until it works again. We remove resources that have been permanently retired.</p>
 <h2>8. Reports from users</h2>
-<p>Signed-in users can flag a tool that seems wrong, broken or out of scope. A curator reviews each flag, aims to respond within 10 working days and replies to the person who sent it.</p>
+<p>Signed-in users can flag a tool or resource that seems wrong, broken or out of scope, using the Flag button on its page. A curator reviews each flag, aims to respond within 10 working days and replies to the person who sent it.</p>
 <h2>9. Changes to our categories</h2>
 <p>Our categories form a maintained system, not a fixed list. We may merge, split or add categories as the AMR landscape changes, for example when a new priority pathogen is adopted. Each change is recorded as a new taxonomy version, so earlier classifications remain traceable.</p>
 <h2>10. No endorsement</h2>

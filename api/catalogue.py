@@ -8,9 +8,9 @@ Used by `manage.py export_catalogue` and by /api/v1/export/latest.json and
 /api/v1/export/latest.csv.
 
 No personal data: the serializers carry nothing about the users who added,
-approved or edited a record. When the "suggested by" credit (task 3.3)
-exists, add it to the serializers only for submitters who agreed to be
-credited, and it will reach the API and the export together.
+approved or edited a record. The one exception is `suggested_by_name`, the
+"Suggested by" credit (task 3.3), which is set only when the person who
+suggested a listing agreed to be credited, and is never an email address.
 """
 import csv
 import io

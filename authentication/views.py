@@ -16,7 +16,7 @@ from django.utils.encoding import force_bytes, force_str
 from django.conf import settings
 from django.utils import timezone
 from django.contrib.auth.tokens import default_token_generator
-from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_encode, urlsafe_base64_decode
+from django.utils.http import url_has_allowed_host_and_scheme, urlencode, urlsafe_base64_encode, urlsafe_base64_decode
 from django.views.decorators.http import require_POST, require_safe
 from main import ratelimit
 from main.mail import send_email_later
@@ -97,8 +97,12 @@ def resend_verification_email(request):
 @never_cache
 @ensure_csrf_cookie
 def auth_page(request):
-    """Main authentication page with login/register forms"""
-    return render(request, 'authentication/main_auth.html')
+    """LOGIN_URL: sends the visitor to the login page, keeping a safe `next`."""
+    url = reverse('authentication:login')
+    next_page = _safe_redirect_target(request)
+    if next_page:
+        url += '?' + urlencode({'next': next_page})
+    return redirect(url)
 
 @never_cache
 @ensure_csrf_cookie
@@ -170,7 +174,7 @@ def register_user(request):
         authenticated = authenticate(request, email=email, password=password)
         if authenticated:
             login(request, authenticated)
-            return redirect('home')
+            return redirect(_safe_redirect_target(request) or 'home')
         logger.warning('User %s created but auto-login failed', _user_ref(user))
         messages.success(request, 'Account created successfully! You can now log in.')
         return redirect('authentication:auth_page')

@@ -34,6 +34,7 @@
             <!-- Signup Form -->
             <form action="{% url 'authentication:register' %}" method="post">
                 {% csrf_token %}
+                <input type="hidden" name="next" value="{% firstof request.POST.next request.GET.next %}">
                 
                 <div class="input-group">
                     <label for="signup-email">Email:</label>
@@ -78,7 +79,7 @@
 
             <br>
             <!-- Google Signup Button -->
-            <form method="post" action="{% provider_login_url 'google' process='signup' next='/' %}" class="google-form">
+            <form method="post" action="{% provider_login_url 'google' process='signup' next=request.GET.next|default:'/' %}" class="google-form">
                 {% csrf_token %}
                 <button type="submit" class="google-btn">
                 <svg class="google-logo" viewBox="0 0 24 24" width="20" height="20">
@@ -92,7 +93,7 @@
             </form>
             <p class="terms-notice">By creating an account you agree to the <a href="{% url 'authentication:terms' %}">Terms of Use</a> and acknowledge the <a href="{% url 'privacy_policy' %}">Privacy Policy</a>.</p> 
             
-            <p class="auth-switch">Already have an account? <a href="{% url 'authentication:login' %}">Login</a></p>
+            <p class="auth-switch">Already have an account? <a href="{% url 'authentication:login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}">Login</a></p>
         </div>
     </div>
     <!-- Microorganism Floating Background -->

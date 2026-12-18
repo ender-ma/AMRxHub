@@ -156,6 +156,11 @@ Discover and access antimicrobial resistance analysis tools organized by categor
             {% endfor %}
         </div>
     </section>
+
+    <section class="page-section suggest-cta">
+        <p>Know an AMR tool that isn't listed?</p>
+        <a href="{% url 'feedback:suggest_start' %}" class="nav-button"><i class="fas fa-lightbulb" aria-hidden="true"></i> Suggest a tool or resource</a>
+    </section>
 </div>
 
 <style>
@@ -240,7 +245,7 @@ Discover and access antimicrobial resistance analysis tools organized by categor
     const CACHE_TTL = 24 * 60 * 60 * 1000;
     const MIN_QUERY_LENGTH = 3;
     const DEBOUNCE_MS = 300;
-    const SUGGEST_EMAIL = "mailto:amrtool344@gmail.com?subject=Tool%20Suggestion&body=I%20would%20like%20to%20suggest%20a%20tool%20for%20AMR%20Tool%20House.%0A%0ATool%20Name:%0AUtility:%0A";
+    const SUGGEST_URL = "{% url 'feedback:suggest_start' %}";
 
     const state = {
       catalog: [],
@@ -353,7 +358,7 @@ Discover and access antimicrobial resistance analysis tools organized by categor
       if (!items.length) {
         showNote(`
           <i class="fas fa-exclamation-circle"></i> No matching tools found.<br>
-          <a href="${SUGGEST_EMAIL}">Suggest a tool to the admins</a>
+          <a href="${SUGGEST_URL}">Can't find it? Suggest a tool or resource</a>
         `);
         return;
       }
@@ -400,7 +405,8 @@ Discover and access antimicrobial resistance analysis tools organized by categor
             <div class="empty-state">
               <i class="fas fa-search"></i>
               <h3>No matching tools found</h3>
-              <p>Try another tool name, organism or keyword, or <a href="${SUGGEST_EMAIL}">suggest a tool</a>.</p>
+              <p>Try another tool name, organism or keyword.</p>
+              <p><a href="${SUGGEST_URL}" class="nav-button">Can't find it? Suggest a tool or resource</a></p>
             </div>
           `;
 

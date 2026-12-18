@@ -20,11 +20,11 @@ from tools.models import Tool
 TOOL_COLUMNS = [
     "slug", "name", "short_description", "description", "tool_type", "tool_type_label", "url",
     "category_slug", "category_name", "category_kind", "category_type", "institution", "author",
-    "version", "licence", "requirements", "features", "created_at", "updated_at", "page_url",
+    "version", "licence", "requirements", "features", "created_at", "updated_at", "page_url", "suggested_by_name",
 ]
 RESOURCE_COLUMNS = [
     "slug", "title", "description", "link", "category_slug", "category_name", "category_kind",
-    "category_type", "created_at", "updated_at", "page_url",
+    "category_type", "created_at", "updated_at", "page_url", "suggested_by_name",
 ]
 HIDDEN_TOOLS = {"pending-tool", "rejected-tool", "inactive-tool", "orphan-tool"}
 HIDDEN_RESOURCES = {"pending-guide", "rejected-guide", "inactive-guide", "orphan-guide"}

@@ -171,6 +171,9 @@
                         <a href="{% url 'notifications:notification-list' %}">
                             <i class="fas fa-bell"></i> Notifications
                         </a>
+                        <a href="{% url 'feedback:my_submissions' %}">
+                            <i class="fas fa-lightbulb"></i> My submissions
+                        </a>
                         <form action="{% url 'logout' %}" method="post">
                             {% csrf_token %}
                             <button type="submit" class="logout-btn">
@@ -254,6 +257,9 @@
                     resistance tools, resources, research support and
                     scientific knowledge for the global community.
                 </p>
+                <a href="{% url 'feedback:suggest_start' %}" class="nav-button footer-suggest">
+                    <i class="fas fa-lightbulb" aria-hidden="true"></i> Suggest a tool or resource
+                </a>
             </div>
 
             <div class="footer-column">

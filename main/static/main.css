@@ -1386,3 +1386,45 @@ a.list-card:hover,
         display: none;
     }
 }
+
+/* "Suggest a tool or resource" call to action (feedback app) */
+.suggest-cta {
+    text-align: center;
+}
+
+.suggest-cta p {
+    margin-bottom: 12px;
+    color: var(--muted);
+}
+
+.footer-suggest {
+    margin-top: 16px;
+}
+
+/* "Suggested by" credit badge (feedback app) */
+.suggested-by {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--text);
+    font-size: 12px;
+}
+
+.list-card-body .suggested-by {
+    margin: 6px 0 4px;
+}
+
+.suggested-by i {
+    color: var(--primary);
+}
+
+.detail-pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}

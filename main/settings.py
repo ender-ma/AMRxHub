@@ -98,6 +98,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "drf_spectacular",
     "linkcheck",
+    "feedback",
     "drf_spectacular_sidecar",  # Swagger UI and ReDoc files, served locally rather than from a CDN
     "api",
 ]
@@ -255,6 +256,17 @@ SOCIALACCOUNT_ADAPTER = "authentication.adapters.CustomSocialAccountAdapter"
 
 TOOL_FLAG_EMAIL = os.environ.get("TOOL_FLAG_EMAIL", "")
 
+# Public submissions ("Suggest a tool or resource", docs/SUBMISSIONS.md).
+# The official inbox gets every new submission; the triage addresses (comma
+# separated) are copied in: organism-specific tools go to one curator,
+# general-use tools and resources to another. Empty values send nothing.
+SUBMISSIONS_INBOX_EMAIL = os.environ.get("SUBMISSIONS_INBOX_EMAIL", "").strip()
+SUBMISSIONS_CC_ORGANISM_TOOLS = env_list("SUBMISSIONS_CC_ORGANISM_TOOLS", [])
+SUBMISSIONS_CC_OTHER = env_list("SUBMISSIONS_CC_OTHER", [])
+# Storage limits for files uploaded with suggestions (feedback/uploads.py)
+SUBMISSION_UPLOAD_USER_DAILY_MB = int(os.getenv("SUBMISSION_UPLOAD_USER_DAILY_MB", "20"))
+SUBMISSION_UPLOAD_TOTAL_MB = int(os.getenv("SUBMISSION_UPLOAD_TOTAL_MB", "500"))
+
 
 # -----------------------------------------------------------------------------
 # Legal pages, consent and analytics
@@ -266,7 +278,7 @@ COOKIE_POLICY_VERSION = "1.0"
 
 LEGAL_ENTITY_NAME = os.environ.get("LEGAL_ENTITY_NAME", "").strip() or "Helix Biogen Institute"
 LEGAL_ADDRESS = os.environ.get("LEGAL_ADDRESS", "").strip()  # street part; "Ogbomoso, ..." is always shown
-CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "").strip() or "amrtool344@gmail.com"
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "").strip() or "admin@helixbiogeninstitute.org"
 HOSTING_REGION = os.environ.get("HOSTING_REGION", "").strip()
 DATABASE_REGION = os.environ.get("DATABASE_REGION", "").strip()
 ANALYTICS_REGION = os.environ.get("ANALYTICS_REGION", "").strip()
@@ -509,7 +521,7 @@ SPECTACULAR_SETTINGS = {
     ),
     "VERSION": API_VERSION,
     # Fixed values, not CONTACT_EMAIL / SITE_BASE_URL, so openapi.yaml is the same everywhere
-    "CONTACT": {"name": "AMRx Hub", "email": "amrtool344@gmail.com", "url": "https://amrxhub.helixbiogeninstitute.org"},
+    "CONTACT": {"name": "AMRx Hub", "email": "admin@helixbiogeninstitute.org", "url": "https://amrxhub.helixbiogeninstitute.org"},
     "LICENSE": {"name": f"Metadata licence: {METADATA_LICENCE}"},
     "SCHEMA_PATH_PREFIX": r"/api/v1",
     "SERVE_INCLUDE_SCHEMA": False,
@@ -607,6 +619,7 @@ if TESTING:
     EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
     LINK_CHECK_HOST_DELAY = LINK_CHECK_RETRY_DELAY = 0
     LINK_CHECK_REPORT_EMAILS = []  # whatever .env says
+    SUBMISSIONS_INBOX_EMAIL, SUBMISSIONS_CC_ORGANISM_TOOLS, SUBMISSIONS_CC_OTHER = "", [], []
     LINK_CHECK_ABORT_RATIO, LINK_CHECK_STRIKES = 0.2, 2
     SEND_EMAIL_IN_BACKGROUND = False  # so tests can read mail.outbox
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]

@@ -1,7 +1,8 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.db.models import Count, Q
 from django.utils import timezone
 from django.utils.html import format_html
+from feedback.record_admin import SubmissionLockMixin, open_submission
 from linkcheck.filters import LinkStatusFilter
 from .models import ResourceCategory, ResourceClick, ResourceItem
 from .tracking import click_statistics
@@ -30,7 +31,7 @@ class ResourceItemInline(admin.TabularInline):
     model = ResourceItem
     extra = 1
     readonly_fields = ['file_preview'] + AUDIT_FIELDS
-    exclude = ['rejection_reason']  # edited on the resource's own page
+    exclude = ['rejection_reason', 'suggested_by_name']  # shown on the resource's own page
 
     def file_preview(self, obj):
         html = ""
@@ -52,18 +53,26 @@ class ResourceCategoryAdmin(admin.ModelAdmin):
         changed = {id(f.instance): f.changed_data for f in formset.forms}
         instances = formset.save(commit=False)
         for obj in instances:
-            stamp_audit(obj, request.user, changed.get(id(obj), []))
+            changed_data = changed.get(id(obj), [])
+            if open_submission(obj) and any(name in changed_data for name in ('approval_status', 'rejection_reason')):
+                # A public suggestion under review is decided from its submission
+                saved = ResourceItem.objects.get(pk=obj.pk)
+                obj.approval_status, obj.rejection_reason = saved.approval_status, saved.rejection_reason
+                changed_data = [name for name in changed_data if name not in ('approval_status', 'rejection_reason')]
+                self.message_user(request, f'"{obj}" is a public suggestion under review: its status was not changed. '
+                                           'Decide it from its submission.', messages.WARNING)
+            stamp_audit(obj, request.user, changed_data)
             obj.save()
         for obj in formset.deleted_objects:
             obj.delete()
         formset.save_m2m()
 
 @admin.register(ResourceItem)
-class ResourceItemAdmin(admin.ModelAdmin):
+class ResourceItemAdmin(SubmissionLockMixin, admin.ModelAdmin):
     list_display = ('title', 'category', 'display_image', 'has_pdf', 'approval_status', 'clicks_7d', 'clicks_30d', 'click_count', 'link_checked_at', 'link_fail_count', 'approved_by', 'updated_by')
     list_filter = ('approval_status', LinkStatusFilter, 'category')
-    fields = ('category', 'title', 'description', 'link', 'link_text', 'link_icon', 'pdf_file', 'image', 'image_preview', 'pdf_preview', 'approval_status', 'rejection_reason', 'is_active', *AUDIT_FIELDS, 'click_count')
-    readonly_fields = ['image_preview', 'pdf_preview'] + AUDIT_FIELDS + ['click_count']
+    fields = ('category', 'title', 'description', 'link', 'link_text', 'link_icon', 'pdf_file', 'image', 'image_preview', 'pdf_preview', 'approval_status', 'rejection_reason', 'is_active', *AUDIT_FIELDS, 'click_count', 'suggested_by_name')
+    readonly_fields = ['image_preview', 'pdf_preview'] + AUDIT_FIELDS + ['click_count', 'suggested_by_name']
 
     def get_queryset(self, request):
         starts = period_starts()
