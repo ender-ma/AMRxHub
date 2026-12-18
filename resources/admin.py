@@ -31,7 +31,7 @@ class ResourceItemInline(admin.TabularInline):
     model = ResourceItem
     extra = 1
     readonly_fields = ['file_preview'] + AUDIT_FIELDS
-    exclude = ['rejection_reason']  # edited on the resource's own page
+    exclude = ['rejection_reason', 'suggested_by_name']  # shown on the resource's own page
 
     def file_preview(self, obj):
         html = ""
@@ -71,8 +71,8 @@ class ResourceCategoryAdmin(admin.ModelAdmin):
 class ResourceItemAdmin(SubmissionLockMixin, admin.ModelAdmin):
     list_display = ('title', 'category', 'display_image', 'has_pdf', 'approval_status', 'clicks_7d', 'clicks_30d', 'click_count', 'link_checked_at', 'link_fail_count', 'approved_by', 'updated_by')
     list_filter = ('approval_status', LinkStatusFilter, 'category')
-    fields = ('category', 'title', 'description', 'link', 'link_text', 'link_icon', 'pdf_file', 'image', 'image_preview', 'pdf_preview', 'approval_status', 'rejection_reason', 'is_active', *AUDIT_FIELDS, 'click_count')
-    readonly_fields = ['image_preview', 'pdf_preview'] + AUDIT_FIELDS + ['click_count']
+    fields = ('category', 'title', 'description', 'link', 'link_text', 'link_icon', 'pdf_file', 'image', 'image_preview', 'pdf_preview', 'approval_status', 'rejection_reason', 'is_active', *AUDIT_FIELDS, 'click_count', 'suggested_by_name')
+    readonly_fields = ['image_preview', 'pdf_preview'] + AUDIT_FIELDS + ['click_count', 'suggested_by_name']
 
     def get_queryset(self, request):
         starts = period_starts()

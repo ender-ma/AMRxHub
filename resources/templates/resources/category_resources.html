@@ -30,6 +30,7 @@
                 <div class="list-card-body">
                     <h3>{{ item.title }}</h3>
                     <p>{{ item.description|truncatewords:24 }}</p>
+                    {% include "feedback/suggested_by.html" with record=item %}
                     <span class="card-meta"><i class="fas fa-download"></i> Download PDF</span>
                 </div>
             </a>
@@ -39,6 +40,7 @@
                 <div class="list-card-body">
                     <h3>{{ item.title }}</h3>
                     <p>{{ item.description|truncatewords:24 }}</p>
+                    {% include "feedback/suggested_by.html" with record=item %}
                     <span class="card-meta">{{ item.link_text|default:"View resource" }} <i class="fas fa-arrow-right"></i></span>
                 </div>
             </a>
@@ -48,6 +50,7 @@
                 <div class="list-card-body">
                     <h3>{{ item.title }}</h3>
                     <p>{{ item.description|truncatewords:24 }}</p>
+                    {% include "feedback/suggested_by.html" with record=item %}
                 </div>
             </div>
             {% else %}
@@ -56,6 +59,7 @@
                 <div class="list-card-body">
                     <h3>{{ item.title }}</h3>
                     <p>{{ item.description|truncatewords:24 }}</p>
+                    {% include "feedback/suggested_by.html" with record=item %}
                 </div>
             </div>
             {% endif %}

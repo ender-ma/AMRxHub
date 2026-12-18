@@ -15,6 +15,7 @@
         {% if tool.is_featured %}
             <span class="pill pill--gold"><i class="fas fa-star"></i> Featured</span>
         {% endif %}
+        {% include "feedback/suggested_by.html" with record=tool %}
     </div>
 
     <button type="button" class="back-button" onclick="window.history.back();">

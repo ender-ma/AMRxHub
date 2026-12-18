@@ -79,8 +79,11 @@ class SuggestionFormMixin(forms.Form):
         url = cleaned.get(self.url_field)
         if url and not url.lower().startswith(("http://", "https://")):
             self.add_error(self.url_field, "The link must start with http:// or https://.")
-        if cleaned.get("credit_wanted") and not (cleaned.get("credit_name") or "").strip():
+        credit_name = (cleaned.get("credit_name") or "").strip()
+        if cleaned.get("credit_wanted") and not credit_name:
             self.add_error("credit_name", "Please enter the name to show, or untick the box.")
+        elif "@" in credit_name:
+            self.add_error("credit_name", "Please enter a name, not an email address.")
         self.duplicates = find_duplicates(cleaned.get(self.name_field), url, exclude=self.editing)
         if self.duplicates and not cleaned.get("not_duplicate"):
             self.add_error("not_duplicate", "This looks like it's already on AMRx Hub. If yours is different, "

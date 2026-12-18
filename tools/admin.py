@@ -36,7 +36,8 @@ class ToolAdmin(SubmissionLockMixin, admin.ModelAdmin):
     search_fields = ['name', 'description', 'institution', 'author']
     ordering = ['-created_at']
     list_editable = ['is_featured', 'is_active']
-    readonly_fields = ['added_by', 'created_at', 'updated_by', 'updated_at', 'approved_by', 'approved_at', 'click_count']
+    readonly_fields = ['added_by', 'created_at', 'updated_by', 'updated_at', 'approved_by', 'approved_at', 'click_count',
+                       'suggested_by_name']
     fieldsets = (
         ('Basic Information', {'fields': ('name', 'short_description', 'description', 'category')}),
         ('Tool Access', {'fields': ('url', 'tool_type')}),
@@ -51,7 +52,8 @@ class ToolAdmin(SubmissionLockMixin, admin.ModelAdmin):
                            'Featured is separate: an unpaid pick that is never sold.',
             'classes': ('collapse',),
         }),
-        ('Audit', {'fields': ('added_by', 'created_at', 'updated_by', 'updated_at', 'approved_by', 'approved_at', 'click_count')}),
+        ('Audit', {'fields': ('added_by', 'created_at', 'updated_by', 'updated_at', 'approved_by', 'approved_at', 'click_count',
+                              'suggested_by_name')}),
     )
     actions = ['approve_tools', 'reject_tools', 'feature_tools', 'unfeature_tools']
 

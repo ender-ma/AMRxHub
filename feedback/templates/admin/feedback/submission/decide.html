@@ -1,0 +1,71 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+    &rsaquo; <a href="{% url 'admin:feedback_submission_changelist' %}">Submissions</a>
+    &rsaquo; <a href="{% url 'admin:feedback_submission_change' submission.pk %}">{{ submission.name }}</a>
+    &rsaquo; Decide
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+    <p>{{ submission.get_kind_display }} suggested by {{ submission.submitter.first_name|default:"a registered user" }}. Status: <strong>{{ submission.get_status_display }}</strong>.</p>
+
+    <form method="post" action="">
+        {% csrf_token %}
+        {% if stage == "choose" %}
+            <fieldset class="module aligned">
+                <h2>1. Choose the outcome</h2>
+                {% if form.non_field_errors %}<p class="errornote">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+                {% for field in form.visible_fields %}
+                    <div class="form-row{% if field.errors %} errors{% endif %}">
+                        {{ field.errors }}
+                        {{ field.label_tag }} {{ field }}
+                        {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+                    </div>
+                {% endfor %}
+                {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+            </fieldset>
+            <input type="hidden" name="stage" value="choose">
+            <div class="submit-row"><input type="submit" class="default" value="Next: the email"></div>
+
+        {% else %}
+            {% for field in form %}{{ field.as_hidden }}{% endfor %}
+            <div class="module aligned">
+                <h2>Outcome: {{ outcome_label }}</h2>
+            </div>
+
+            {% if stage == "edit" %}
+                <fieldset class="module aligned">
+                    <h2>2. Edit the email</h2>
+                    <p class="help">Prefilled from the standard wording. Change anything you need.</p>
+                    {% for field in email %}
+                        <div class="form-row{% if field.errors %} errors{% endif %}">{{ field.errors }}{{ field.label_tag }} {{ field }}</div>
+                    {% endfor %}
+                </fieldset>
+                <input type="hidden" name="stage" value="edit">
+                <div class="submit-row"><input type="submit" class="default" value="Preview"></div>
+
+            {% elif stage == "preview" %}
+                <div class="module aligned">
+                    <h2>3. Check and confirm</h2>
+                    {% if code == "spam" %}
+                        <p class="errornote">The record will be deleted and no email is sent.</p>
+                    {% else %}
+                        {% for field in email %}{{ field.as_hidden }}{% endfor %}
+                        <p><strong>To:</strong> the submitter &nbsp; <strong>Subject:</strong> {{ email.cleaned_data.subject }}</p>
+                        <pre style="white-space:pre-wrap;padding:12px;border:1px solid var(--hairline-color);background:var(--darkened-bg)">{{ email.cleaned_data.body }}</pre>
+                    {% endif %}
+                </div>
+                <div class="submit-row">
+                    <button type="submit" name="stage" value="confirm" class="default">Confirm{% if code != "spam" %} and send{% endif %}</button>
+                    {% if code != "spam" %}<button type="submit" name="stage" value="back">Back to the email</button>{% endif %}
+                </div>
+            {% endif %}
+        {% endif %}
+    </form>
+</div>
+{% endblock %}

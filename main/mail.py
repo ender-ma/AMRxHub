@@ -59,3 +59,19 @@ def send_email_later(subject, message, recipient_list, from_email=None, html_mes
         threading.Thread(target=_send, args=args, daemon=True, name=f"email-{label}").start()
 
     transaction.on_commit(start_thread)
+
+
+def send_email_now(subject, message, recipient_list, from_email=None, label="an", reply_to=()):
+    """Send straight away and say whether it worked, for emails whose delivery
+    must be recorded (decision emails) and for management commands, which may
+    exit before a background thread has sent anything. Never raises."""
+    try:
+        timeout = min(getattr(settings, "EMAIL_TIMEOUT", 5), 10)
+        EmailMultiAlternatives(
+            subject, message, from_email or settings.DEFAULT_FROM_EMAIL, list(recipient_list),
+            reply_to=list(reply_to), connection=get_connection(timeout=timeout),
+        ).send(fail_silently=False)
+        return True
+    except Exception:
+        logger.exception("Could not send %s email", label)
+        return False

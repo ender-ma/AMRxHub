@@ -66,11 +66,12 @@ def safety_stop(checked):
     )
 
 
-def system_user():
-    """The account that the admin log shows for the checker's actions. It can't log in."""
+def system_user(email=SYSTEM_EMAIL, first_name="Link", last_name="checker"):
+    """The account that the admin log shows for an automatic job's actions
+    (by default the link checker's). It can't log in."""
     User = get_user_model()
-    return User.objects.filter(email=SYSTEM_EMAIL).first() or User.objects.create_user(
-        email=SYSTEM_EMAIL, password=None, first_name="Link", last_name="checker", is_active=False,
+    return User.objects.filter(email=email).first() or User.objects.create_user(
+        email=email, password=None, first_name=first_name, last_name=last_name, is_active=False,
     )
 
 

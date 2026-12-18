@@ -113,6 +113,12 @@ class ResourceItem(LinkCheckedModel):
     created_at = models.DateTimeField(auto_now_add=True, null=True)
     updated_at = models.DateTimeField(auto_now=True, null=True)
     click_count = models.IntegerField(default=0)
+    # "Suggested by" credit (task 3.3); see Tool.suggested_by_name
+    suggested_by_name = models.CharField(max_length=100, blank=True, default="", db_default="")
+    suggested_by_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="suggested_resources", editable=False,
+    )
 
     # Declared first so it stays the default manager and the admin sees every resource
     objects = models.Manager()

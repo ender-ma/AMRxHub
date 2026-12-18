@@ -42,6 +42,78 @@ other. If the status changed in the meantime, the person sees a message instead.
   the tool and resource admin, bulk approve/reject skips it, and the record
   can't be deleted. Decide it from its submission, so the submitter is told.
 
+## Deciding (roadmap 3.3)
+
+On the submission's page, press **Decide** (also linked as "Decide this
+submission" from the record's own admin page). Choose the outcome, then edit the
+email, which is prefilled from the standard wording with the name, page link,
+URL and criteria link filled in. Preview it, then confirm.
+
+| Outcome | Record | Submission |
+|---|---|---|
+| A1 Accept | Approved and active; approved by and at are set; "Suggested by" set if the submitter agreed | Accepted |
+| A2 Accept as a resource (tools only) | A new, approved resource in the category you choose (name → title, detailed description → description, URL → link, link text "Visit <name>"); the tool is set to Rejected, "Moved to resources." | Accepted as a resource, linked to the new resource |
+| R1–R7 Reject (R4–R6 tools only, R7 resources only) | Rejected; the rejection reason holds the code and its wording | Not accepted |
+| R8 More information | Stays Pending Review; what's missing goes into the email | More information requested |
+| Spam | Deleted; no email | Spam |
+
+Every rejection email ends by saying the person is welcome to send a new
+suggestion. Decision emails have the official inbox as their reply-to address.
+
+Each decision is one transaction, conditional on the status you saw, with an
+audit entry naming you. Nobody can decide their own submission. The email is
+sent after the decision is saved; if it fails, the decision stands, the
+submission shows "The decision email was not sent" and a **Resend** button.
+
+## "Suggested by" credit
+
+If the submitter ticked "Show 'Suggested by' with my name", an accepted listing
+shows a small badge, "Suggested by <name>", on the tool page and on resource
+listings and pages, and the API and export include `suggested_by_name`. Nothing
+else about the submitter is ever shown, and never their email address (the form
+refuses a name containing "@"). The badge disappears when they press **Remove
+credit** or delete their account.
+
+## Daily housekeeping
+
+`python manage.py process_submissions`, for submissions waiting for more
+information (R8), counting from the request:
+
+- **Day 10:** one reminder to the submitter.
+- **Day 14:** the submission is closed, its record set to Rejected with the
+  reason "Closed: no reply within 14 days.", and the submitter is told politely.
+
+The admin log shows these actions as the "Submissions housekeeping" account,
+which can't sign in. Running the command twice changes nothing extra.
+
+`python manage.py run_daily_jobs` runs every daily job (today only
+`process_submissions`). If a job fails, the others still run and the command
+exits with an error, so Railway shows the run as failed.
+
+### Daily schedule on Railway
+
+1. Deploy the web service first, so that its pre-deploy command has applied
+   the migrations.
+2. In the same project and environment, add a **new service** from this
+   repository, following the same branch as the web service.
+3. Give it the web service's **variables**, as shared or reference variables,
+   including `DEFAULT_FROM_EMAIL`, `BREVO_API_KEY`, `SITE_BASE_URL` and the
+   `SUBMISSIONS_*` variables.
+4. Set the **start command** to:
+
+   ```sh
+   python manage.py run_daily_jobs
+   ```
+
+5. Set the **cron schedule** to `0 1 * * *`. Railway reads it in UTC, so this
+   is 01:00 UTC, 02:00 in Lagos, every day.
+6. Leave the **pre-deploy command empty**: only the web service may run
+   migrations.
+7. Don't give it a public domain or a health check. It runs, then stops.
+
+To check the setup, run the service once from Railway and look for
+"Daily jobs finished." in its log.
+
 ## Emails
 
 On submission, after the database transaction commits:

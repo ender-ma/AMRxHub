@@ -10,6 +10,12 @@ the object-tools block, because forms can't be nested inside the admin form.
 <div class="module aligned" style="margin-bottom:20px">
     <h2>Review</h2>
     <div class="form-row">
+        {% if submission.decision_email_sent is False %}
+            <p class="errornote">The decision email was not sent.</p>
+            <form method="post" action="{% url 'admin:feedback_submission_resend' submission.pk %}" style="margin-bottom:10px">{% csrf_token %}
+                <input type="submit" value="Resend the decision email">
+            </form>
+        {% endif %}
         {% if own_submission %}
             <p class="errornote">You submitted this yourself, so please pass it to another editor to review.</p>
         {% endif %}
@@ -18,6 +24,9 @@ the object-tools block, because forms can't be nested inside the admin form.
                 <form method="post" action="{% url 'admin:feedback_submission_start_review' submission.pk %}">{% csrf_token %}
                     <input type="submit" class="default" value="Start review">
                 </form>
+            {% endif %}
+            {% if can_decide and not own_submission %}
+                <a class="button" href="{% url 'admin:feedback_submission_decide' submission.pk %}">Decide</a>
             {% endif %}
             {% if link %}
                 <form method="post" action="{% url 'admin:feedback_submission_check_link' submission.pk %}">{% csrf_token %}

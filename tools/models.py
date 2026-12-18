@@ -190,6 +190,15 @@ class Tool(LinkCheckedModel):
     sponsored_from = models.DateField(null=True, blank=True, help_text="First day of the placement.")
     sponsored_until = models.DateField(null=True, blank=True, help_text="Last day of the placement. It ends automatically.")
     
+    # "Suggested by" credit (task 3.3): set only when the person who suggested
+    # it through the public form agreed to be credited. Cleared when they
+    # remove the credit or delete their account. Never an email address.
+    suggested_by_name = models.CharField(max_length=100, blank=True, default="", db_default="")
+    suggested_by_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="suggested_tools", editable=False,
+    )
+
     # Analytics
     click_count = models.IntegerField(default=0)
 

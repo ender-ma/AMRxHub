@@ -16,6 +16,12 @@ from resources.models import ResourceItem
 from tools.models import Tool, ToolCategory
 
 
+SUGGESTED_BY_HELP = (
+    "The name of the person who suggested this listing, shown only if they agreed to be credited; "
+    "otherwise an empty string."
+)
+
+
 def site_url(path):
     """Full URL of a page on the public site."""
     return f"{settings.SITE_BASE_URL}{path}"
@@ -114,9 +120,11 @@ class ToolSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
             "page_url",
+            "suggested_by_name",
         ]
         read_only_fields = fields
         extra_kwargs = {
+            "suggested_by_name": {"help_text": SUGGESTED_BY_HELP},
             "slug": {"help_text": SLUG_HELP},
             "url": {"help_text": "The tool's own website or download page."},
             "requirements": {"help_text": "System requirements or prerequisites, as free text."},
@@ -146,9 +154,11 @@ class ResourceSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
             "page_url",
+            "suggested_by_name",
         ]
         read_only_fields = fields
         extra_kwargs = {
+            "suggested_by_name": {"help_text": SUGGESTED_BY_HELP},
             "slug": {"help_text": SLUG_HELP},
             "link": {"help_text": "Where the resource lives; an empty string if it has no link."},
             "created_at": {"help_text": CREATED_HELP},

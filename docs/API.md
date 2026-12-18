@@ -40,7 +40,9 @@ slug.
 Each tool and resource includes its category (`slug`, `name`, `kind` and
 `category_type`) and `page_url`, the address of its page on AMRx Hub. A tool's
 `licence` is the tool's own software licence; it is not the licence of the
-AMRx Hub metadata (see [below](#licence-for-the-metadata)). Every field is
+AMRx Hub metadata (see [below](#licence-for-the-metadata)). `suggested_by_name`
+is the name of the person who suggested a listing, only if they agreed to be
+credited; otherwise it is an empty string. Every field is
 described in the [interactive documentation](https://amrxhub.helixbiogeninstitute.org/api/v1/docs/).
 
 Categories have a `kind` of `"tool"` or `"resource"`. Tool categories also

@@ -1,12 +1,16 @@
 from django.contrib import admin, messages
 from django.shortcuts import get_object_or_404, redirect
+from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.html import format_html
 
 from linkcheck.checker import Config, check_url, make_session, normalise, why_not_checkable
 
+from . import decisions
 from . import submissions as workflow
+from .decide_forms import DecisionForm, EmailForm
+from .duplicates import find_duplicates
 from .models import ListingFlag, Submission
 from .workdays import working_days_between
 
@@ -114,6 +118,10 @@ class SubmissionAdmin(admin.ModelAdmin):
                  name="feedback_submission_start_review"),
             path("<int:pk>/check-link/", self.admin_site.admin_view(self.check_link_view),
                  name="feedback_submission_check_link"),
+            path("<int:pk>/decide/", self.admin_site.admin_view(self.decide_view),
+                 name="feedback_submission_decide"),
+            path("<int:pk>/resend/", self.admin_site.admin_view(self.resend_view),
+                 name="feedback_submission_resend"),
         ]
         return own + super().get_urls()
 
@@ -127,6 +135,7 @@ class SubmissionAdmin(admin.ModelAdmin):
                 "revisions": [(rev, workflow.changed_fields(rev)) for rev in revisions],
                 "own_submission": submission.submitter_id == request.user.pk,
                 "can_start": submission.status == Submission.Status.SUBMITTED,
+                "can_decide": submission.is_open,
                 "link": (submission.tool.url if submission.tool_id else
                          submission.resource.link if submission.resource_id else ""),
             })
@@ -146,6 +155,89 @@ class SubmissionAdmin(admin.ModelAdmin):
             self.message_user(request, f"This submission is now '{submission.get_status_display()}', so the review "
                                        "could not be started. Nothing was changed.", messages.WARNING)
         return back
+
+    def decide_view(self, request, pk):
+        """Choose an outcome, edit the prefilled email, preview it, then confirm."""
+        submission = get_object_or_404(Submission, pk=pk)
+        back = redirect("admin:feedback_submission_change", pk)
+        if not workflow.can_review(request.user, submission):
+            self.message_user(request, OWN_SUBMISSION, messages.ERROR)
+            return back
+        if not submission.is_open:
+            self.message_user(request, "This submission has already been decided.", messages.WARNING)
+            return back
+
+        stage = request.POST.get("stage", "choose") if request.method == "POST" else "choose"
+        context = {**self.admin_site.each_context(request), "opts": self.model._meta, "submission": submission,
+                   "title": f"Decide: {submission.name}"}
+        if request.method != "POST":
+            form = DecisionForm(submission=submission, initial={
+                "expected_status": submission.status, "duplicate_link": self.duplicate_link(submission)})
+            return TemplateResponse(request, "admin/feedback/submission/decide.html",
+                                    {**context, "form": form, "stage": "choose"})
+
+        form = DecisionForm(request.POST, submission=submission)
+        if not form.is_valid():
+            return TemplateResponse(request, "admin/feedback/submission/decide.html",
+                                    {**context, "form": form, "stage": "choose"})
+        code, data = form.cleaned_data["outcome"], form.cleaned_data
+        context.update(form=form, code=code, outcome_label=decisions.D(code).label)
+        is_spam = code == decisions.D.SPAM
+
+        if stage == "choose" or stage == "back":
+            if is_spam:
+                return TemplateResponse(request, "admin/feedback/submission/decide.html", {**context, "stage": "preview"})
+            if stage == "back":
+                email = EmailForm(request.POST)
+            else:
+                subject, body = decisions.draft_email(code, submission, data.get("duplicate_link") or "",
+                                                      data.get("missing_details") or "")
+                email = EmailForm(initial={"subject": subject, "body": body})
+            return TemplateResponse(request, "admin/feedback/submission/decide.html",
+                                    {**context, "email": email, "stage": "edit"})
+
+        email = EmailForm(request.POST)
+        if not is_spam and not email.is_valid():
+            return TemplateResponse(request, "admin/feedback/submission/decide.html",
+                                    {**context, "email": email, "stage": "edit"})
+        if stage == "edit":
+            return TemplateResponse(request, "admin/feedback/submission/decide.html",
+                                    {**context, "email": email, "stage": "preview"})
+
+        # stage == "confirm"
+        result = decisions.decide(
+            submission, request.user, code, data["expected_status"],
+            subject=email.cleaned_data.get("subject", "") if not is_spam else "",
+            body=email.cleaned_data.get("body", "") if not is_spam else "",
+            resource_category=data.get("resource_category"), missing_details=data.get("missing_details") or "",
+        )
+        if not result.ok:
+            level = messages.ERROR
+        else:
+            level = messages.SUCCESS if result.email_sent is not False else messages.WARNING
+        self.message_user(request, result.message, level)
+        if result.ok and is_spam:
+            return redirect("admin:feedback_submission_changelist")
+        return back
+
+    def duplicate_link(self, submission):
+        record = submission.record
+        url = record.url if submission.tool_id else record.link
+        for match in find_duplicates(submission.name, url, exclude=record):
+            if match.public_url:
+                return decisions.absolute(match.public_url)
+        return ""
+
+    def resend_view(self, request, pk):
+        submission = get_object_or_404(Submission, pk=pk)
+        if request.method == "POST":
+            if submission.decision_email_sent is not False:
+                self.message_user(request, "There is no unsent decision email.", messages.INFO)
+            elif decisions.resend(submission):
+                self.message_user(request, "Decision email sent.", messages.SUCCESS)
+            else:
+                self.message_user(request, "The email still could not be sent. Try again later.", messages.ERROR)
+        return redirect("admin:feedback_submission_change", pk)
 
     def check_link_view(self, request, pk):
         """The link checker's single-URL check. Shows the result; saves nothing."""

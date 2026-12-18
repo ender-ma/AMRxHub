@@ -692,6 +692,11 @@ components:
           format: uri
           readOnly: true
           description: The resource's page on AMRx Hub.
+        suggested_by_name:
+          type: string
+          readOnly: true
+          description: The name of the person who suggested this listing, shown only
+            if they agreed to be credited; otherwise an empty string.
       required:
       - category
       - created_at
@@ -699,6 +704,7 @@ components:
       - link
       - page_url
       - slug
+      - suggested_by_name
       - title
       - updated_at
     Tool:
@@ -776,6 +782,11 @@ components:
           format: uri
           readOnly: true
           description: The tool's page on AMRx Hub.
+        suggested_by_name:
+          type: string
+          readOnly: true
+          description: The name of the person who suggested this listing, shown only
+            if they agreed to be credited; otherwise an empty string.
       required:
       - author
       - category
@@ -789,6 +800,7 @@ components:
       - requirements
       - short_description
       - slug
+      - suggested_by_name
       - tool_type
       - tool_type_label
       - updated_at

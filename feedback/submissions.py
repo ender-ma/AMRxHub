@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from main.mail import send_email_later
+from resources.models import ResourceItem
 from tools.models import Tool
 
 from .audit import ADDITION, log
@@ -134,10 +135,25 @@ def withdraw(user, submission):
 
 
 def remove_credit(user, submission):
-    """Allowed at any time, also after a decision."""
-    return bool(Submission.objects.filter(pk=submission.pk, submitter=user).update(
-        credit_wanted=False, credit_name="", updated_at=timezone.now(),
-    ))
+    """Allowed at any time, also after a decision: it also removes the
+    "Suggested by" badge from the listing."""
+    with transaction.atomic():
+        done = Submission.objects.filter(pk=submission.pk, submitter=user).update(
+            credit_wanted=False, credit_name="", updated_at=timezone.now(),
+        )
+        record = submission.record
+        if done and record is not None:
+            type(record).objects.filter(pk=record.pk, suggested_by_user=user).update(
+                suggested_by_name="", suggested_by_user=None,
+            )
+    return bool(done)
+
+
+def clear_credit_for(user):
+    """On account deletion: remove the person's name from every listing and submission."""
+    for model in (Tool, ResourceItem):
+        model.objects.filter(suggested_by_user=user).update(suggested_by_name="", suggested_by_user=None)
+    Submission.objects.filter(submitter=user).update(credit_wanted=False, credit_name="")
 
 
 def send_back(user, submission):

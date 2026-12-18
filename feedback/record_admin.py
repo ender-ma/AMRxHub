@@ -49,7 +49,7 @@ class SubmissionLockMixin:
         submission = open_submission(obj)
         if submission is None:
             return "-"
-        url = reverse("admin:feedback_submission_change", args=[submission.pk])
+        url = reverse("admin:feedback_submission_decide", args=[submission.pk])
         return format_html(
             'This record is a public suggestion ({}). Its approval status is set by the decision, so the '
             'submitter is always told. <a class="button" href="{}">Decide this submission</a>',
