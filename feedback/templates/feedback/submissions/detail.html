@@ -1,0 +1,59 @@
+{% extends "main_layout.html" %}
+{% load static %}
+
+{% block title %}{{ submission.name }} - My submissions{% endblock %}
+{% block hero_class %}page-hero--compact{% endblock %}
+{% block hero_label %}<i class="fas fa-lightbulb"></i> {{ submission.get_kind_display }} suggestion{% endblock %}
+{% block hero_title %}{{ submission.name }}{% endblock %}
+{% block hero_text %}{{ submission.get_status_display }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'feedback/suggest.css' %}">{% endblock %}
+
+{% block content %}
+<div class="section-top">
+    {% if is_submitter %}<a href="{% url 'feedback:my_submissions' %}" class="back-button"><i class="fas fa-arrow-left"></i> My submissions</a>{% endif %}
+</div>
+
+<article class="detail-card">
+    <div class="detail-section">
+        <h2>Status: {{ submission.get_status_display }}</h2>
+        <p>{{ status_note }}</p>
+        {% if submission.status == "info_requested" and submission.missing_details %}
+            <p><strong>What we need:</strong> {{ submission.missing_details|linebreaksbr }}</p>
+        {% endif %}
+        <p class="suggest-help">Sent {{ submission.submitted_at|date:"j F Y" }}{% if submission.decided_at %} · Decided {{ submission.decided_at|date:"j F Y" }}{% endif %}</p>
+    </div>
+
+    <div class="detail-section">
+        <h2>What you sent</h2>
+        <dl class="suggest-preview">
+            {% for label, value in details %}
+                <dt>{{ label }}</dt>
+                <dd>{{ value|default:"—"|linebreaksbr }}</dd>
+            {% endfor %}
+        </dl>
+    </div>
+
+    {% if is_submitter %}
+    <div class="detail-section suggest-actions">
+        {% if submission.is_editable %}
+            <a href="{% url 'feedback:submission_edit' submission.pk %}" class="nav-button">Edit</a>
+        {% endif %}
+        {% if submission.status == "info_requested" %}
+            <form method="post" action="{% url 'feedback:submission_send_back' submission.pk %}">{% csrf_token %}
+                <button type="submit" class="nav-button">Send back to the reviewer</button>
+            </form>
+        {% endif %}
+        {% if submission.is_open %}
+            <form method="post" action="{% url 'feedback:submission_withdraw' submission.pk %}" id="withdraw">{% csrf_token %}
+                <button type="submit" class="nav-button-outline">Withdraw</button>
+            </form>
+        {% endif %}
+        {% if submission.credit_wanted %}
+            <form method="post" action="{% url 'feedback:submission_remove_credit' submission.pk %}">{% csrf_token %}
+                <button type="submit" class="nav-button-outline">Remove credit</button>
+            </form>
+        {% endif %}
+    </div>
+    {% endif %}
+</article>
+{% endblock %}

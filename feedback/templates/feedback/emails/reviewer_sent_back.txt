@@ -1,0 +1,4 @@
+{% autoescape off %}Subject: Suggestion sent back to you: {{ name }}
+The submitter has updated "{{ name }}" after your request for more information and sent it back to you. It is in review again:
+{{ admin_url }}
+{% endautoescape %}

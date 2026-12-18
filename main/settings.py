@@ -256,6 +256,14 @@ SOCIALACCOUNT_ADAPTER = "authentication.adapters.CustomSocialAccountAdapter"
 
 TOOL_FLAG_EMAIL = os.environ.get("TOOL_FLAG_EMAIL", "")
 
+# Public submissions ("Suggest a tool or resource", docs/SUBMISSIONS.md).
+# The official inbox gets every new submission; the triage addresses (comma
+# separated) are copied in: organism-specific tools go to one curator,
+# general-use tools and resources to another. Empty values send nothing.
+SUBMISSIONS_INBOX_EMAIL = os.environ.get("SUBMISSIONS_INBOX_EMAIL", "").strip()
+SUBMISSIONS_CC_ORGANISM_TOOLS = env_list("SUBMISSIONS_CC_ORGANISM_TOOLS", [])
+SUBMISSIONS_CC_OTHER = env_list("SUBMISSIONS_CC_OTHER", [])
+
 
 # -----------------------------------------------------------------------------
 # Legal pages, consent and analytics
@@ -608,6 +616,7 @@ if TESTING:
     EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
     LINK_CHECK_HOST_DELAY = LINK_CHECK_RETRY_DELAY = 0
     LINK_CHECK_REPORT_EMAILS = []  # whatever .env says
+    SUBMISSIONS_INBOX_EMAIL, SUBMISSIONS_CC_ORGANISM_TOOLS, SUBMISSIONS_CC_OTHER = "", [], []
     LINK_CHECK_ABORT_RATIO, LINK_CHECK_STRIKES = 0.2, 2
     SEND_EMAIL_IN_BACKGROUND = False  # so tests can read mail.outbox
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]

@@ -1,0 +1,69 @@
+{% extends "main_layout.html" %}
+{% load static %}
+
+{% block title %}{% if submission %}Edit your suggestion{% else %}Suggest a {{ kind }}{% endif %} - AMRx Hub{% endblock %}
+{% block hero_class %}page-hero--compact{% endblock %}
+{% block hero_label %}<i class="fas fa-lightbulb"></i> {% if submission %}Edit your suggestion{% else %}Suggest a {{ kind }}{% endif %}{% endblock %}
+{% block hero_title %}{% if submission %}Edit your suggestion{% else %}Suggest a {{ kind }}{% endif %}{% endblock %}
+{% block hero_text %}Fields marked * are required.{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'feedback/suggest.css' %}">{% endblock %}
+
+{% block content %}
+<div class="section-top">
+    <a href="{% if submission %}{% url 'feedback:submission_detail' submission.pk %}{% else %}{% url 'feedback:suggest_start' %}{% endif %}" class="back-button"><i class="fas fa-arrow-left"></i> Back</a>
+</div>
+
+<form method="post" action="" class="detail-card suggest-form" novalidate>
+    {% csrf_token %}
+    {{ form.started }}
+    <div class="suggest-honeypot" aria-hidden="true">
+        <label for="{{ form.website.id_for_label }}">{{ form.website.label }}</label>{{ form.website }}
+    </div>
+
+    {% if form.errors %}
+        <div class="suggest-summary" role="alert">
+            <p>Please check the answers marked below.</p>
+            {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+        </div>
+    {% endif %}
+
+    {% if form.duplicates %}
+        <div class="suggest-duplicates" role="alert">
+            <h2>This looks like it's already on AMRx Hub</h2>
+            <ul>
+                {% for match in form.duplicates %}
+                    <li>{% if match.public_url %}<a href="{{ match.public_url }}">{{ match.name }}</a>{% else %}{{ match.name }} (already suggested, or not public){% endif %}</li>
+                {% endfor %}
+            </ul>
+            <p>If yours is different, tick "Mine is different" at the end of the form.</p>
+        </div>
+    {% endif %}
+
+    <section class="detail-section">
+        <h2>About the {{ kind }}</h2>
+        {% for field in record_fields %}{% include "feedback/_field.html" %}{% endfor %}
+    </section>
+
+    <section class="detail-section">
+        <h2>About you</h2>
+        {% include "feedback/_field.html" with field=form.relationship %}
+        {% include "feedback/_field.html" with field=form.reviewer_notes %}
+        {% include "feedback/_field.html" with field=form.credit_wanted %}
+        {% include "feedback/_field.html" with field=form.credit_name %}
+    </section>
+
+    <section class="detail-section">
+        <h2>Before you send it</h2>
+        <p>Please read our <a href="{{ criteria_url }}" target="_blank" rel="noopener">inclusion criteria</a>.</p>
+        {% include "feedback/_field.html" with field=form.confirm_criteria %}
+        {% include "feedback/_field.html" with field=form.confirm_rights %}
+        {% if form.duplicates %}{% include "feedback/_field.html" with field=form.not_duplicate %}{% endif %}
+    </section>
+
+    <div class="suggest-actions">
+        <button type="submit" class="nav-button">{% if submission %}Save changes{% else %}Preview{% endif %}</button>
+    </div>
+</form>
+
+{% if kind == "resource" %}<script src="{% static 'feedback/suggest.js' %}" defer></script>{% endif %}
+{% endblock %}

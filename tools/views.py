@@ -17,7 +17,7 @@ from .tracking import record_tool_click
 
 
 def tool_access(request, tool_id):
-    tool = get_object_or_404(Tool, pk=tool_id, is_active=True, approval_status='approved')
+    tool = get_object_or_404(Tool.public, pk=tool_id)
     record_tool_click(request, tool)
     if request.user.is_authenticated:
         record_view(request.user, tool)
@@ -66,7 +66,7 @@ def category_tools(request, category_id):
     })
 
 def tool_detail(request, tool_id):
-    tool = get_object_or_404(Tool, id=tool_id, is_active=True, approval_status='approved')
+    tool = get_object_or_404(Tool.public, id=tool_id)  # approved, active, in an active category
     if request.user.is_authenticated:
         record_view(request.user, tool)
     return render(request, 'tools/tool_detail.html', {'tool': tool})

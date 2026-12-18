@@ -1,0 +1,22 @@
+{% autoescape off %}Subject: We've received your suggestion: {{ name }}
+Thank you for suggesting a {{ submission.get_kind_display|lower }} for AMRx Hub.
+
+What you sent
+- {{ submission.get_kind_display }}: {{ name }}
+- Category: {{ record.category.name }}
+- Link: {% if submission.tool_id %}{{ record.url }}{% else %}{{ record.link }}{% endif %}
+
+What happens next
+A curator will check it against our inclusion criteria. We normally decide within 10 working days and will email you either way.
+
+You can edit it until a reviewer starts:
+{{ edit_url }}
+
+See its status:
+{{ detail_url }}
+
+Changed your mind? You can withdraw it here:
+{{ withdraw_url }}
+
+The AMRx Hub team
+{% endautoescape %}

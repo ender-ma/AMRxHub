@@ -1,0 +1,4 @@
+{% autoescape off %}Subject: Suggestion edited: {{ name }}
+The submitter has edited "{{ name }}", which you are reviewing. The changes are highlighted in its revisions:
+{{ admin_url }}
+{% endautoescape %}

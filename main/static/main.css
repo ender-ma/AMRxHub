@@ -1386,3 +1386,17 @@ a.list-card:hover,
         display: none;
     }
 }
+
+/* "Suggest a tool or resource" call to action (feedback app) */
+.suggest-cta {
+    text-align: center;
+}
+
+.suggest-cta p {
+    margin-bottom: 12px;
+    color: var(--muted);
+}
+
+.footer-suggest {
+    margin-top: 16px;
+}

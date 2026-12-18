@@ -1,0 +1,14 @@
+{% autoescape off %}Subject: New {{ submission.get_kind_display|lower }} suggestion: {{ name }}
+A new {{ submission.get_kind_display|lower }} has been suggested on AMRx Hub.
+
+- Kind: {{ submission.get_kind_display }} ({{ group }})
+- Name: {{ name }}
+- Category: {{ record.category.name }}
+- Suggested by: {{ submitter_name }}
+- Their connection: {{ submission.get_relationship_display }}
+
+Review it in the admin:
+{{ admin_url }}
+
+Triage: organism-specific tools go to the organism-specific tools curator; general-use tools and resources go to the general-use and resources curator. Please start the review within 2 working days and decide within 10 working days of submission.
+{% endautoescape %}

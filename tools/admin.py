@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.db.models import Count, Q
 from django.utils.html import format_html
 from django.utils import timezone
+from feedback.record_admin import SubmissionLockMixin, without_open_submissions
 from linkcheck.filters import LinkStatusFilter
 from .models import ToolCategory, Tool, ToolClick
 from .tracking import click_statistics, period_starts
@@ -29,7 +30,7 @@ class ToolCategoryAdmin(admin.ModelAdmin):
     get_tools_count_display.short_description = 'Active Tools'
 
 @admin.register(Tool)
-class ToolAdmin(admin.ModelAdmin):
+class ToolAdmin(SubmissionLockMixin, admin.ModelAdmin):
     list_display = ['name', 'category', 'tool_type', 'get_approval_status_display', 'institution', 'clicks_7d', 'clicks_30d', 'click_count', 'is_featured', 'is_sponsored', 'is_active', 'link_checked_at', 'link_fail_count', 'created_at']
     list_filter = ['approval_status', LinkStatusFilter, 'category', 'tool_type', 'is_active', 'is_featured', 'is_sponsored', 'sponsored_from', 'sponsored_until', 'created_at']
     search_fields = ['name', 'description', 'institution', 'author']
@@ -74,12 +75,14 @@ class ToolAdmin(admin.ModelAdmin):
         super().save_model(request, obj, form, change)
 
     def approve_tools(self, request, queryset):
+        queryset = without_open_submissions(request, queryset, self)
         queryset.exclude(approval_status='approved').update(**Tool.PERSON_DECIDED)
         updated = queryset.update(approval_status='approved', approved_by=request.user, approved_at=timezone.now(), updated_by=request.user)
         self.message_user(request, f'{updated} tools approved successfully.')
     approve_tools.short_description = 'Approve selected tools'
 
     def reject_tools(self, request, queryset):
+        queryset = without_open_submissions(request, queryset, self)
         queryset.exclude(approval_status='rejected').update(**Tool.PERSON_DECIDED)
         updated = queryset.update(approval_status='rejected', approved_by=None, approved_at=None, updated_by=request.user)
         self.message_user(request, f'{updated} tools rejected.')

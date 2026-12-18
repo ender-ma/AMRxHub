@@ -1,0 +1,27 @@
+{% extends "main_layout.html" %}
+{% load static %}
+
+{% block title %}Check your suggestion - AMRx Hub{% endblock %}
+{% block hero_class %}page-hero--compact{% endblock %}
+{% block hero_label %}<i class="fas fa-lightbulb"></i> Suggest a {{ kind }}{% endblock %}
+{% block hero_title %}Check your suggestion{% endblock %}
+{% block hero_text %}Make sure everything is right, then send it.{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'feedback/suggest.css' %}">{% endblock %}
+
+{% block content %}
+<article class="detail-card">
+    <dl class="suggest-preview">
+        {% for label, value in rows %}
+            <dt>{{ label }}</dt>
+            <dd>{{ value|linebreaksbr }}</dd>
+        {% endfor %}
+    </dl>
+    {% if duplicates %}<p class="suggest-help">You told us this is different from a listing that looks similar.</p>{% endif %}
+
+    <form method="post" action="" class="suggest-actions">
+        {% csrf_token %}
+        <a href="{% url 'feedback:suggest_form' kind %}?edit=1" class="nav-button-outline">Edit</a>
+        <button type="submit" class="nav-button">Submit</button>
+    </form>
+</article>
+{% endblock %}

@@ -1,0 +1,4 @@
+{% autoescape off %}Subject: Suggestion withdrawn: {{ name }}
+The submitter has withdrawn "{{ name }}", which you were reviewing. No decision is needed.
+{{ admin_url }}
+{% endautoescape %}
