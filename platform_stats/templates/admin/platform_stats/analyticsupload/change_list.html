@@ -1,0 +1,16 @@
+{% extends "admin/change_list.html" %}
+
+{% block object-tools-items %}
+    <li><a href="{% url 'admin:platform_stats_analyticsupload_add' %}" class="addlink">Upload analytics figures</a></li>
+    <li><a href="{% url 'admin:platform_stats_analyticsupload_template' %}">Download CSV template</a></li>
+{% endblock %}
+
+{% block result_list %}
+    {% if coverage %}
+        <p>Figures cover {{ coverage.0 }} to {{ coverage.1 }}.</p>
+        {% if coverage.2 %}<p class="errornote">No upload covers: {{ coverage.2|join:", " }}.</p>{% endif %}
+    {% else %}
+        <p>No figures uploaded yet. Page views and countries stay hidden on the About page until there are some.</p>
+    {% endif %}
+    {{ block.super }}
+{% endblock %}

@@ -1,4 +1,5 @@
 {% extends "main_layout.html" %}
+{% load platform_stats %}
 
 {% block meta_description %}
 Discover and access antimicrobial resistance analysis tools organized by category. Find the right AMR tool for your research, clinical, or public health needs.
@@ -32,6 +33,9 @@ Discover and access antimicrobial resistance analysis tools organized by categor
         </div>
     </div>
 </section>
+
+<!-- PLATFORM STATISTICS (5.1) -->
+{% platform_stats %}
 
 <!-- WHO THIS IS FOR -->
 <section class="page-section">

@@ -1,0 +1,20 @@
+{% comment %}Platform statistics (5.1). Plain markup, easy to restyle or move.{% endcomment %}
+{% if stats %}
+<section class="page-section platform-stats" aria-labelledby="platform-stats-heading">
+    <div class="section-heading">
+        <h2 id="platform-stats-heading">AMRx Hub in Numbers</h2>
+    </div>
+    <ul class="platform-stats-list">
+        {% for stat in stats %}
+            <li class="platform-stat platform-stat--{{ stat.key }}">
+                <span class="card-icon" aria-hidden="true"><i class="{{ stat.icon }}"></i></span>
+                <span class="platform-stat-text">
+                    <data class="platform-stat-value" value="{{ stat.value }}" title="{{ stat.value }}">{{ stat.display }}</data>
+                    <span class="platform-stat-label">{{ stat.label }}</span>
+                </span>
+            </li>
+        {% endfor %}
+    </ul>
+    {% for note in footnotes %}<p class="platform-stats-note">{{ note }}</p>{% endfor %}
+</section>
+{% endif %}

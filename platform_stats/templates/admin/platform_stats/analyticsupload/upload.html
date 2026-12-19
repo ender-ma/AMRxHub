@@ -1,0 +1,61 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrahead %}{{ block.super }}<script src="{% url 'admin:jsi18n' %}"></script>{{ form.media }}{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+    &rsaquo; <a href="{% url 'admin:app_list' app_label='platform_stats' %}">Platform statistics</a>
+    &rsaquo; <a href="{% url 'admin:platform_stats_analyticsupload_changelist' %}">Analytics uploads</a>
+    &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+    <p>Copy the figures for one period from Umami Cloud. Periods may not overlap. The statistics update as soon as you confirm.
+       <a href="{% url 'admin:platform_stats_analyticsupload_template' %}">Download a CSV template</a>.</p>
+
+    {% if form.errors %}<p class="errornote">Please correct the errors below.</p>{% endif %}
+    {% for error in form.non_field_errors %}<p class="errornote">{{ error }}</p>{% endfor %}
+
+    {% if form.parsed.problems %}
+        <div class="module">
+            <h2>Lines that couldn't be used</h2>
+            <table>
+                <thead><tr><th>Line</th><th>Text</th><th>Problem</th></tr></thead>
+                <tbody>
+                {% for problem in form.parsed.problems %}
+                    <tr><td>{{ problem.line }}</td><td><code>{{ problem.text }}</code></td><td>{{ problem.reason }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" action="">
+        {% csrf_token %}
+        <fieldset class="module aligned">
+            <h2>The period and totals</h2>
+            {% for field in form %}{% if field.name in "period_start period_end page_views visitors source note" %}
+                <div class="form-row{% if field.errors %} errors{% endif %}">
+                    {{ field.errors }}{{ field.label_tag }} {{ field }}
+                    {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+                </div>
+            {% endif %}{% endfor %}
+        </fieldset>
+        <fieldset class="module aligned">
+            <h2>Countries</h2>
+            {% for field in form %}{% if field.name in "countries_file countries_text leave_out" %}
+                <div class="form-row{% if field.errors %} errors{% endif %}">
+                    {{ field.errors }}{{ field.label_tag }} {{ field }}
+                    {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+                </div>
+            {% endif %}{% endfor %}
+        </fieldset>
+        <input type="hidden" name="stage" value="check">
+        <div class="submit-row"><input type="submit" class="default" value="Check and preview"></div>
+    </form>
+</div>
+{% endblock %}

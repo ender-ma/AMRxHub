@@ -12,7 +12,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 logger = logging.getLogger(__name__)
 
-JOBS = ["process_submissions"]
+JOBS = ["process_submissions", "recalculate_stats"]
 
 
 class Command(BaseCommand):

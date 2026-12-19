@@ -1,0 +1,45 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+    &rsaquo; <a href="{% url 'admin:platform_stats_analyticsupload_changelist' %}">Analytics uploads</a>
+    &rsaquo; Check and confirm
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+    {% for warning in form.warnings %}<p class="warning" style="padding:8px 12px;border-left:4px solid #e0a800;background:var(--darkened-bg)">{{ warning }}</p>{% endfor %}
+
+    <div class="module aligned">
+        <h2>Period and totals</h2>
+        <p><strong>Period:</strong> {{ form.cleaned_data.period_start|date:"j M Y" }} to {{ form.cleaned_data.period_end|date:"j M Y" }}</p>
+        <p><strong>Page views:</strong> {{ form.cleaned_data.page_views|default_if_none:"Not given" }}</p>
+        <p><strong>Visitors:</strong> {{ form.cleaned_data.visitors|default_if_none:"Not given" }}</p>
+        <p><strong>Source:</strong> {{ form.cleaned_data.source }}</p>
+        {% if form.cleaned_data.note %}<p><strong>Note:</strong> {{ form.cleaned_data.note }}</p>{% endif %}
+    </div>
+
+    <div class="module">
+        <h2>Countries ({{ countries|length }})</h2>
+        <table>
+            <thead><tr><th>Country</th><th>Code</th><th>Visitors</th></tr></thead>
+            <tbody>
+            {% for row in countries %}<tr><td>{{ row.name }}</td><td>{{ row.code }}</td><td>{{ row.visitors }}</td></tr>{% empty %}<tr><td colspan="3">None</td></tr>{% endfor %}
+            {% for problem in left_out %}<tr><td colspan="2"><code>{{ problem.text }}</code> (line {{ problem.line }})</td><td>{% if problem.visitors is not None %}{{ problem.visitors }} {% endif %}left out</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <form method="post" action="">
+        {% csrf_token %}
+        {% for name, value in carried %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+        <div class="submit-row">
+            <button type="submit" name="stage" value="confirm" class="default">Confirm</button>
+            <button type="submit" name="stage" value="back">Back</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
