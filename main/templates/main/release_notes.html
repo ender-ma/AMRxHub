@@ -1,0 +1,32 @@
+{% extends "legal_base.html" %}
+
+{% block heading %}Release Notes{% endblock %}
+{% block title %}Release Notes - AMRx Hub{% endblock %}
+{% block body_class %}policy-page{% endblock %}
+
+{% block content %}
+<div class="policy-header">
+    <span class="logo">AMR<span class="logo-x">x</span> Hub</span>
+    <div class="blog-meta">What has changed in each release{% if notes.latest_version %} · Current version {{ notes.latest_version }}{% endif %}</div>
+    <hr class="policy-rule">
+</div>
+
+<div class="blog-content release-notes">
+{% if not notes.available %}
+    <p>Release notes aren't available right now. Please try again later.</p>
+{% else %}
+    {% if notes.versions %}
+        <nav aria-label="Versions">
+            <h2>Versions</h2>
+            <ul>
+                {% for version in notes.versions %}
+                    <li><a href="#{{ version.anchor }}">{% if version.anchor == "unreleased" %}{{ version.label }}{% else %}Version {{ version.label }}{% endif %}</a>{% if version.date %} ({{ version.date }}){% endif %}</li>
+                {% endfor %}
+            </ul>
+            <hr class="policy-rule">
+        </nav>
+    {% endif %}
+    {{ notes.html|safe }}
+{% endif %}
+</div>
+{% endblock %}

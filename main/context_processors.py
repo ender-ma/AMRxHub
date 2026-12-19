@@ -1,5 +1,7 @@
 from django.conf import settings
 
+from .version import get_version
+
 OUTSIDE_NIGERIA = "Outside Nigeria"
 
 
@@ -14,4 +16,5 @@ def legal(request):
         "DATABASE_REGION": settings.DATABASE_REGION or OUTSIDE_NIGERIA,
         "ANALYTICS_REGION": settings.ANALYTICS_REGION or OUTSIDE_NIGERIA,
         "LEGAL_LAST_UPDATED": settings.LEGAL_LAST_UPDATED,
+        "SITE_VERSION": get_version(),  # for the footer; empty until CHANGELOG.md has a numbered release
     }

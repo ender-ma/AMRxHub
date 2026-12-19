@@ -40,8 +40,22 @@ database.
    git switch -c release/vX.Y.Z
    ```
 
-   Update the version number wherever it is recorded (`CITATION.cff`,
-   `README.md`).
+   Then, before anything is tagged:
+
+   - **Release notes.** In `CHANGELOG.md`, move the items under
+     `## Unreleased` into a new heading with the version and today's date, for
+     example `## [X.Y.Z] - YYYY-MM-DD`, and leave an empty `## Unreleased`
+     heading above it for the next changes. The site's release notes page
+     (`/release-notes/`) shows this file.
+   - **Version.** The version in the site's footer comes from `main/version.py`,
+     which reads the newest numbered heading in `CHANGELOG.md`, so the step
+     above updates it and `main/version.py` itself needs no edit. Check the
+     heading uses one of the formats it reads: `## [X.Y.Z] - YYYY-MM-DD`,
+     `## vX.Y.Z` or `## X.Y.Z`.
+   - **Citation.** Update `version` and `date-released` in `CITATION.cff`, and
+     the version in `README.md`.
+
+   Then follow the export and tagging steps below.
 
 3. **Export the catalogue from production.** Check that the Railway CLI is
    linked to the production environment (`railway status`), then run:

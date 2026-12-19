@@ -1487,3 +1487,7 @@ a.list-card:hover,
 .platform-stats-note + .platform-stats-note {
     margin-top: 4px;
 }
+
+.footer-bottom a {
+    color: inherit;
+}

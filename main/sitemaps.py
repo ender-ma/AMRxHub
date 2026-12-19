@@ -36,6 +36,7 @@ class StaticPagesSitemap(HttpsSitemap):
         "cookie_policy": 0.5,
         "sponsorship_policy": 0.5,
         "curation_policy": 0.5,
+        "release_notes": 0.4,
     }
 
     def items(self):
