@@ -163,7 +163,7 @@ Contributions are welcome. Areas for contribution include:
 - Feature suggestions
 - Development contributions
 
-Please follow project standards and maintain scientific integrity when submitting changes. Changes and ideas can be submitted to info@helixbiogeninstitute.org or admin@helixbiogeninstitute.org
+Please follow project standards and maintain scientific integrity when submitting changes. Changes and ideas can be submitted to info@helixbiogeninstitute.org or admin@helixbiogeninstitute.org or amrtool344@gmail.com
 
 ## Roadmap (Future Goals)
 

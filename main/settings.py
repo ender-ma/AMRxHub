@@ -279,7 +279,7 @@ COOKIE_POLICY_VERSION = "1.0"
 
 LEGAL_ENTITY_NAME = os.environ.get("LEGAL_ENTITY_NAME", "").strip() or "Helix Biogen Institute"
 LEGAL_ADDRESS = os.environ.get("LEGAL_ADDRESS", "").strip()  # street part; "Ogbomoso, ..." is always shown
-CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "").strip() or "admin@helixbiogeninstitute.org"
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "").strip() or "amrtool344@gmail.com"
 HOSTING_REGION = os.environ.get("HOSTING_REGION", "").strip()
 DATABASE_REGION = os.environ.get("DATABASE_REGION", "").strip()
 ANALYTICS_REGION = os.environ.get("ANALYTICS_REGION", "").strip()
