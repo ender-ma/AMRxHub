@@ -522,7 +522,7 @@ SPECTACULAR_SETTINGS = {
     ),
     "VERSION": API_VERSION,
     # Fixed values, not CONTACT_EMAIL / SITE_BASE_URL, so openapi.yaml is the same everywhere
-    "CONTACT": {"name": "AMRx Hub", "email": "admin@helixbiogeninstitute.org", "url": "https://amrxhub.helixbiogeninstitute.org"},
+    "CONTACT": {"name": "AMRx Hub", "email": "amrtool344@gmail.com", "url": "https://amrxhub.helixbiogeninstitute.org"},
     "LICENSE": {"name": f"Metadata licence: {METADATA_LICENCE}"},
     "SCHEMA_PATH_PREFIX": r"/api/v1",
     "SERVE_INCLUDE_SCHEMA": False,
