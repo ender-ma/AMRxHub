@@ -99,6 +99,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "linkcheck",
     "feedback",
+    "platform_stats",
     "drf_spectacular_sidecar",  # Swagger UI and ReDoc files, served locally rather than from a CDN
     "api",
 ]

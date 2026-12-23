@@ -1428,3 +1428,66 @@ a.list-card:hover,
     align-items: center;
     gap: 8px;
 }
+
+/* Platform statistics on the About page (platform_stats app) */
+.platform-stats-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.platform-stat {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 22px 22px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.platform-stat .card-icon {
+    width: 52px;
+    height: 52px;
+    margin-bottom: 0;
+    border-radius: 12px;
+    font-size: 22px;
+}
+
+.platform-stat-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.platform-stat-value {
+    color: var(--dark);
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1.05;
+}
+
+.platform-stat-label {
+    margin-top: 4px;
+    color: var(--dark);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.platform-stats-note {
+    margin: 14px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.platform-stats-note + .platform-stats-note {
+    margin-top: 4px;
+}
+
+.footer-bottom a {
+    color: inherit;
+}

@@ -44,6 +44,7 @@ urlpatterns = [
     path('cookie-policy/', views.cookie_policy, name='cookie_policy'),
     path('sponsorship-policy/', views.sponsorship_policy, name='sponsorship_policy'),
     path('curation-policy/', views.curation_policy, name='curation_policy'),
+    path('release-notes/', views.release_notes, name='release_notes'),
     path('cookie-consent/', include('cookie_consent.urls')),
     path('glossary/', views.glossary, name='glossary'),
     path('collaborators/', views.collaborators, name='collaborators'),

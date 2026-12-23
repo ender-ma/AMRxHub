@@ -29,6 +29,11 @@ def all_announcements(request):
     announcements = Announcement.objects.filter(is_deleted=False).order_by('-date')
     return render(request, 'main/all_announcements.html', {'announcements': announcements})
 
+def release_notes(request):
+    """CHANGELOG.md as a page. A missing file shows a message, never an error page."""
+    from .release_notes import load
+    return render(request, 'main/release_notes.html', {'notes': load()})
+
 def about(request):
     team_members = TeamMember.objects.filter(is_active=True)  # Meta.ordering: order, then name
     return render(request, 'main/about.html', {'team_members': team_members}) 

@@ -131,8 +131,8 @@ information (R8), counting from the request:
 The admin log shows these actions as the "Submissions housekeeping" account,
 which can't sign in. Running the command twice changes nothing extra.
 
-`python manage.py run_daily_jobs` runs every daily job (today only
-`process_submissions`). If a job fails, the others still run and the command
+`python manage.py run_daily_jobs` runs every daily job (`process_submissions`
+and `recalculate_stats`, see [STATISTICS.md](STATISTICS.md)). If a job fails, the others still run and the command
 exits with an error, so Railway shows the run as failed.
 
 ### Daily schedule on Railway

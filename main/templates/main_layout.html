@@ -285,6 +285,7 @@
                 <a href="#" data-cookie-settings>Cookie settings</a>
                 <a href="{% url 'sponsorship_policy' %}">Sponsorship policy</a>
                 <a href="{% url 'curation_policy' %}">Curation policy</a>
+                <a href="{% url 'release_notes' %}">Release notes</a>
             </div>
 
             <div class="footer-column">
@@ -322,6 +323,7 @@
 
         <div class="footer-bottom">
             &copy; {% now "Y" %} AMRx Hub. All rights reserved.
+            · {% if SITE_VERSION %}Version {{ SITE_VERSION }} · {% endif %}<a href="{% url 'release_notes' %}">Release notes</a>
         </div>
     </footer>
 
