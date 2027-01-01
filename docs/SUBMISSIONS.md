@@ -132,7 +132,8 @@ The admin log shows these actions as the "Submissions housekeeping" account,
 which can't sign in. Running the command twice changes nothing extra.
 
 `python manage.py run_daily_jobs` runs every daily job (`process_submissions`
-and `recalculate_stats`, see [STATISTICS.md](STATISTICS.md)). If a job fails, the others still run and the command
+and `recalculate_stats`, see [STATISTICS.md](STATISTICS.md)), and once a week the
+[link checker](LINK_CHECKER.md). If a job fails, the others still run and the command
 exits with an error, so Railway shows the run as failed.
 
 ### Daily schedule on Railway
@@ -142,8 +143,8 @@ exits with an error, so Railway shows the run as failed.
 2. In the same project and environment, add a **new service** from this
    repository, following the same branch as the web service.
 3. Give it the web service's **variables**, as shared or reference variables,
-   including `DEFAULT_FROM_EMAIL`, `BREVO_API_KEY`, `SITE_BASE_URL` and the
-   `SUBMISSIONS_*` variables.
+   including `DEFAULT_FROM_EMAIL`, `BREVO_API_KEY`, `SITE_BASE_URL`,
+   `LINK_CHECK_REPORT_EMAILS` and the `SUBMISSIONS_*` variables.
 4. Set the **start command** to:
 
    ```sh

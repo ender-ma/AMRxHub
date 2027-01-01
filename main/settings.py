@@ -383,8 +383,9 @@ SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 
 SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
-SESSION_ENGINE = "django.contrib.sessions.backends.cached_db"
-SESSION_CACHE_ALIAS = "default"
+# Not cached_db: the default cache is private to each Gunicorn worker, so a
+# worker could read an old copy of a session that another worker had changed
+SESSION_ENGINE = "django.contrib.sessions.backends.db"
 SESSION_COOKIE_DOMAIN = os.environ.get("SESSION_COOKIE_DOMAIN", None)
 
 CSRF_COOKIE_SAMESITE = "Lax"

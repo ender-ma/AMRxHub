@@ -7,6 +7,7 @@ from django.contrib.admin.models import LogEntry
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache, caches
+from django.core.cache.backends.locmem import LocMemCache
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -78,6 +79,29 @@ class SubmissionTestCase(TestCase):
         self.assertEqual(response.status_code, 302, getattr(response, "context", None) and
                          response.context.get("form") and response.context["form"].errors)
         return Submission.objects.latest("pk")
+
+
+class SeveralWorkersTests(SubmissionTestCase):
+    """Each Gunicorn worker has its own default cache, so the answers kept in
+    the session between the form and Submit must not depend on it."""
+
+    def test_suggestion_survives_a_change_of_worker(self):
+        original = caches["default"]
+        self.addCleanup(caches.__setitem__, "default", original)
+        workers = [LocMemCache(f"test-worker-{number}", {}) for number in range(3)]
+        form, preview = (reverse(f"feedback:suggest_{page}", args=["tool"]) for page in ("form", "preview"))
+        for worker in workers:  # every worker has already seen this session
+            worker.clear()
+            caches["default"] = worker
+            self.client.get(form)
+        caches["default"] = workers[0]
+        self.assertRedirects(self.client.post(form, tool_data()), preview, fetch_redirect_response=False)
+        caches["default"] = workers[1]
+        self.assertContains(self.client.get(preview), "SuperAMR")
+        caches["default"] = workers[2]
+        self.client.post(preview)
+        self.assertEqual(Submission.objects.get().submitter, self.user)
+        self.assertEqual(mail.outbox[0].to, [self.user.email])
 
 
 class GuidedFlowTests(SubmissionTestCase):

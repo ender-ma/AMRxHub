@@ -135,28 +135,17 @@ Set these as environment variables. All are optional.
 
 ## Weekly schedule on Railway
 
-The checker runs as its own service, next to the web service.
+`python manage.py run_daily_jobs` runs the check as its last job, if no
+scheduled check ran in the last week. There is one service to set up, described
+under *Daily schedule on Railway* in [SUBMISSIONS.md](SUBMISSIONS.md). **Without
+that service, links are never checked.** It also needs
+`LINK_CHECK_REPORT_EMAILS`, or no digest is sent.
 
-1. Deploy the web service first, so that its pre-deploy command has created
-   the checker's tables.
-2. In the same project and environment, add a **new service** from this
-   repository, following the same branch as the web service.
-3. Give it the web service's **variables**, as shared or reference variables,
-   so that the two can't drift apart.
-4. Set the **start command** to:
-
-   ```sh
-   python manage.py check_links --trigger schedule
-   ```
-
-5. Set the **cron schedule** to `0 2 * * 1`. Railway reads it in UTC, so this
-   is Monday 02:00 UTC, 03:00 in Lagos.
-6. Leave the **pre-deploy command empty**. Only the web service may run
-   migrations: if two services built from this repository both run them when
-   you push, one can fail with an error such as `column "slug" ... already
-   exists`.
-7. Don't give it a public domain or a health check. It isn't a web server; it
-   runs, then stops.
+- Manual runs don't count, so they never delay the weekly check.
+- A scheduled run that fails is tried again the next day. An aborted one waits
+  for the next week.
+- If an older, separate service runs `check_links --trigger schedule`, delete
+  it. The links would be checked twice, although strikes wouldn't be added twice.
 
 To check the setup, run the service once from Railway, then look for a new row
 in *Link check runs* with the trigger *Schedule*.

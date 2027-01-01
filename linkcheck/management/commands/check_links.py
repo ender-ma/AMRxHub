@@ -4,7 +4,7 @@
     python manage.py check_links --dry-run                    # everything, nothing saved
     python manage.py check_links                              # everything
 
-Runs weekly on Railway. See docs/LINK_CHECKER.md.
+Runs weekly on Railway, from run_daily_jobs. See docs/LINK_CHECKER.md.
 """
 import argparse
 from collections import Counter
@@ -31,14 +31,19 @@ class Command(BaseCommand):
             "--trigger", choices=LinkCheckRun.Trigger.values, default=LinkCheckRun.Trigger.MANUAL,
             help="What started the run (default: manual).",
         )
+        parser.add_argument("--if-due", action="store_true",
+                            help="Do nothing if a scheduled check ran in the last week.")
         parser.add_argument("--dry-run", action="store_true", help="Check and print results, saving nothing.")
         parser.add_argument("--limit", type=positive_int, metavar="N", help="Check only the first N distinct URLs.")
         parser.add_argument("--url", help="Check one URL, print every step, and save nothing.")
 
-    def handle(self, *args, trigger, dry_run, limit, url, **options):
+    def handle(self, *args, trigger, if_due, dry_run, limit, url, **options):
         config = Config.from_settings()
         if url is not None:
             return self.check_one(url, config)
+        if if_due and not runner.is_due():
+            self.stdout.write("Link check not due: one ran in the last week.")
+            return
         try:
             if dry_run:
                 runner.refuse_if_running()

@@ -1,11 +1,13 @@
 """Tests for what the link checker does with its results: the safety stop,
 strikes, flagging, recovery, human decisions, the admin filter and the digest."""
 from datetime import timedelta
+from io import StringIO
 from unittest import mock
 
 from django.contrib.admin.models import LogEntry
 from django.contrib.auth import get_user_model
 from django.core import mail
+from django.core.management import call_command
 from django.db.models.fields.files import FieldFile
 from django.test import override_settings
 from django.urls import reverse
@@ -447,3 +449,35 @@ class DigestTests(ActionTestCase):
             self.run_command("--dry-run")
         self.assertEqual(mail.outbox, [])
         self.assertState(tool, "approved", 0, False)
+
+
+class WeeklyScheduleTests(ActionTestCase):
+    """run_daily_jobs runs the link check, but only once a week."""
+
+    def daily_jobs(self):
+        with mock.patch.object(checker, "check_url", return_value=checker.Outcome(
+                "works", "200", 200, 5, "GET", 1, "", timezone.now())):
+            call_command("run_daily_jobs", stdout=StringIO())
+
+    def move_runs_back(self, **ago):
+        LinkCheckRun.objects.update(started_at=timezone.now() - timedelta(**ago))
+
+    def test_runs_once_a_week(self):
+        self.tool()
+        self.daily_jobs()
+        run = LinkCheckRun.objects.get()
+        self.assertEqual((run.status, run.trigger, run.works_count), ("completed", "schedule", 1))
+        self.move_runs_back(days=6)
+        self.daily_jobs()
+        self.assertEqual(LinkCheckRun.objects.count(), 1)
+        self.move_runs_back(days=7, minutes=-5)  # the daily job started a little early
+        self.daily_jobs()
+        self.assertEqual(LinkCheckRun.objects.count(), 2)
+
+    def test_manual_and_failed_runs_do_not_delay_it(self):
+        for trigger, status in (("manual", "completed"), ("schedule", "failed")):
+            with self.subTest(trigger=trigger, status=status):
+                LinkCheckRun.objects.all().delete()
+                LinkCheckRun.objects.create(started_at=timezone.now(), trigger=trigger, status=status)
+                self.daily_jobs()
+                self.assertEqual(LinkCheckRun.objects.count(), 2)

@@ -21,6 +21,11 @@ Notable changes to AMRx Hub, newest first. The layout follows
 - Signing in returns people to the page they started from. ([#37](https://github.com/ender-ma/AMRxHub/pull/37))
 - Tools in an inactive category no longer appear on tool pages or in site search. ([#37](https://github.com/ender-ma/AMRxHub/pull/37))
 - The Curation Policy describes the suggestion form and the Flag button. ([#37](https://github.com/ender-ma/AMRxHub/pull/37))
+- `run_daily_jobs` also runs the link checker once a week, so it no longer needs its own scheduled service.
+
+### Fixed
+
+- Suggestions could be lost between the form and Submit, with nothing saved and no email sent, when the site ran more than one server worker.
 
 ## [0.10.4] - 2026-12-11
 

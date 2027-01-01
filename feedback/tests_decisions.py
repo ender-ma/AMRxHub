@@ -311,7 +311,8 @@ class HousekeepingTests(DecisionTestCase):
         self.assertEqual(self.submission.status, "in_review")
         self.assertEqual(len(mail.outbox), 1)  # only the "sent back" email to the reviewer
 
-    def test_run_daily_jobs_runs_it(self):
+    @mock.patch("linkcheck.runner.check_urls", return_value={})  # the weekly link check: no network
+    def test_run_daily_jobs_runs_it(self, _check_urls):
         with mock.patch("feedback.housekeeping.timezone.now", return_value=self.asked + timedelta(days=14)):
             out = StringIO()
             call_command("run_daily_jobs", stdout=out)
@@ -319,7 +320,8 @@ class HousekeepingTests(DecisionTestCase):
         self.assertEqual(self.submission.status, "closed")
         self.assertIn("Daily jobs finished.", out.getvalue())
 
-    def test_run_daily_jobs_reports_a_failure(self):
+    @mock.patch("linkcheck.runner.check_urls", return_value={})
+    def test_run_daily_jobs_reports_a_failure(self, _check_urls):
         with mock.patch("feedback.management.commands.process_submissions.process", side_effect=RuntimeError("boom")):
             with self.assertRaises(CommandError):
                 call_command("run_daily_jobs", stdout=StringIO())
