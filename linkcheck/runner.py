@@ -17,6 +17,9 @@ from .models import LinkCheck, LinkCheckRun
 
 # A run still marked "running" after this long has died
 STALE_AFTER = timedelta(hours=3)
+# A little under a week, so a daily job that starts a few minutes early still
+# runs the check on the same day each week. Longer than actions.STRIKE_INTERVAL.
+DUE_AFTER = timedelta(days=6, hours=12)
 # LinkCheck foreign key -> the model and the field holding its external link
 SOURCES = {"tool": (Tool, "url"), "resource": (ResourceItem, "link")}
 
@@ -60,6 +63,14 @@ def refuse_if_running():
         status=LinkCheckRun.Status.RUNNING, started_at__gt=timezone.now() - STALE_AFTER,
     ).exists():
         raise RunInProgress("Another link check is still running.")
+
+
+def is_due():
+    """Whether the weekly check should run now. Manual runs don't count, as they
+    may cover only a few links; a failed run is tried again the next day."""
+    return not LinkCheckRun.objects.filter(
+        trigger=LinkCheckRun.Trigger.SCHEDULE, started_at__gt=timezone.now() - DUE_AFTER,
+    ).exclude(status=LinkCheckRun.Status.FAILED).exists()
 
 
 def start_run(trigger):
